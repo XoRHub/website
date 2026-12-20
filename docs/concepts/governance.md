@@ -29,7 +29,8 @@ flowchart TB
 - **[`WorkspacePolicy`](../reference/crds/workspacepolicy)**: priority,
   subjects (`User`/`Group`), image subset, limits (`maxWorkspaces`,
   `maxRunningWorkspaces`, `perWorkspace`, `aggregate`), lifecycle
-  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, override rights.
+  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, file transfer,
+  audio, watermark, override rights.
 - A user's **effective images** = enabled catalog ∩ policy `images` ∩
   `allowedGroups` match. The same function feeds the webhook, the
   reconciler and the portal — they cannot disagree.
@@ -131,6 +132,37 @@ is stamped into the connection token at session start and enforced by
 the proxy on the wire — no policy match means both directions denied
 while the session itself still opens. Templates and connection
 parameters can only restrict further, never widen.
+
+## File transfer, audio and watermark
+
+Three more policy fields, all aimed at the experimental KasmVNC
+protocol — the guacd protocols (vnc, rdp, ssh) have no file-transfer
+route and no microphone, and have no watermark.
+
+:::warning Absent does not mean the same thing everywhere
+An absent `clipboard` means **allowed**; an absent `fileTransfer` or
+`audio` means **denied**. Both are wider channels, and denial is the
+behavior before the fields existed.
+:::
+
+- **`fileTransfer`** (`upload`, `download`) gates the portal's Files
+  section independently per direction. Listing needs either direction.
+  On KasmVNC, granting `download` also turns the printer service on
+  (print-to-PDF then download is the same egress class).
+- **`audio`** (`playback`, `microphone`) gates the session's sound per
+  direction: the workspace's sound in the browser, and the browser's
+  microphone into the workspace. The guacd protocols are unaffected —
+  their audio stays `enable-audio` plus the template's `exposeAudioPort`.
+- **`watermark`** is a text rendered over the desktop. `{user}` is
+  replaced by the workspace owner's username and `strftime` directives
+  (such as `%H:%M`) are expanded live. Empty or absent means no
+  watermark. At most **200 characters**; single quotes (`'`), `$` and
+  control characters are refused (the admin API answers 400). It is a
+  soft control, rendered inside the user's own container.
+
+As with the clipboard, the grant is read from the connecting user's
+policy when the session starts and fails closed on a resolution error
+(the watermark being the exception: no watermark on failure).
 
 ## Override restriction
 
