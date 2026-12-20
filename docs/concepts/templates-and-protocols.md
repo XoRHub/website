@@ -299,4 +299,24 @@ Shipped alongside templates and worth knowing about: **split view**
 group workspaces, per-user **connection-parameter preferences**
 (re-validated server-side at every connect), and light/dark **theme**.
 
+Two more worth knowing, both on the Linux protocols' desktop session:
+
+- **Key remapping** — a per-user preference (source key → sent key,
+  for instance `Meta_L` → `Alt_L`), at most 64 rules, edited in the
+  profile page and in the session menu. It applies to the guacd
+  sessions (`vnc`, and `ssh`/`rdp` on remote workspaces), **not** to
+  KasmVNC. An edit applies on the next keystroke, no reconnect. It only
+  fires when the key actually reaches the page: OS-reserved shortcuts
+  such as Alt+Tab never do without the Keyboard Lock below.
+- **Keyboard Lock** — in fullscreen, Chromium-based browsers can hand
+  the page keys the OS would otherwise keep (Meta/Win, Alt+Tab,
+  Cmd+Tab; Win+L and Ctrl+Alt+Del stay out of reach). It is held when
+  fullscreen is entered from the session menu's button (or the KasmVNC
+  control bar's, if the template shows it), not with F11, and not in
+  split view.
+
+User preferences, including the key-remap rules, are **synced across
+tabs**: a change in another tab of the same browser arrives at once,
+from another browser or device when the tab becomes visible again.
+
 ![Placeholder — template picker with icons in the creation dialog](/img/placeholders/template-picker.png)
