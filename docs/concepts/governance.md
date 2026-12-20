@@ -124,6 +124,21 @@ until its first resume, which runs the full admission check.
 Either field absent means unlimited on that axis. The portal banner
 shows both counters (`used/max` workspaces and running).
 
+## Sidecar and resource limits
+
+`perWorkspace` and the image's `resources.min`/`max` bound the **desktop
+container** alone — what the portal's sizing sliders set. `aggregate` and
+the portal's "used" numbers count the **whole pod**.
+
+On a `kasmvnc` workspace the difference is the
+[`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container: its limits
+count toward `aggregate` and toward the namespace ResourceQuota that an
+`aggregate` cap renders, but **not** toward `perWorkspace` or the image's
+min/max. A desktop sized at the slider's maximum is therefore not denied
+for the sidecar's share. The sidecar is counted even where it is not
+injected (`operator.kasmvncSidecar.enabled: false`), so the numbers stay
+identical everywhere and err on the safe side.
+
 ## Clipboard policy
 
 `spec.clipboard` gates the two directions independently
