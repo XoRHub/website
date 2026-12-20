@@ -72,7 +72,10 @@ below provides both.
 
 - **Idle timeout**: the client disconnects after **20 minutes without
   keyboard or mouse input**, and the pane says so. This is the client's
-  own default and it is not configurable from the portal.
+  own default and it is not configurable from the portal. The template's
+  server-side inactivity disconnect (one of the
+  [Essentials](templates-and-protocols.md)) is a separate setting; the
+  client's 20 minutes applies on top of it.
 - **Lost connection**: the client reconnects by itself (a few retries,
   seconds apart). The platform keeps the session open for a **30 s
   reconnect grace** after the last stream drops, so a network blip does
