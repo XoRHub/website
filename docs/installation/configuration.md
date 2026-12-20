@@ -141,6 +141,74 @@ default -o jsonpath='{.spec.clusterIP}'`. Emptying the list carves out
 nothing rather than restoring the defaults. Rationale and the full rule
 set: [Placement](../concepts/placement#what-desktops-can-reach-the-waas-default-ingress-policy).
 
+## KasmVNC uploads
+
+```yaml
+operator:
+  kasmvncSidecar:
+    enabled: true        # false = no sidecar: kasmvnc file transfer and audio unavailable
+    maxUploadSize: 1Gi   # integer + binary suffix (Ki/Mi/Gi); larger uploads answer 413
+```
+
+The operator injects the `kasmvnc-sidecar` container next to every
+kasmvnc desktop (see [KasmVNC sessions](../concepts/kasmvnc.md)).
+`maxUploadSize` is the largest upload request it accepts.
+
+The upload also crosses your ingress, which has its own body limit
+(ingress-nginx cuts bodies at **1m** by default). The chart's `Ingress`
+therefore derives `nginx.ingress.kubernetes.io/proxy-body-size` from
+`maxUploadSize` (`1Gi` becomes `1g`) and sets
+`proxy-request-buffering: "off"`. The annotations apply to the whole
+Ingress, so every path gets the larger limit.
+
+:::note Another ingress controller or a Gateway
+The chart only knows nginx's annotations. With any other controller, raise
+its request body limit to `maxUploadSize` yourself, or uploads fail at the
+edge before reaching WaaS. The Gateway API `HTTPRoute` sets no body limit
+of its own; whether your Gateway implementation adds one is its own
+configuration.
+:::
+
+## Extra env, volumes and mounts
+
+Every component (`operator`, `apiServer`, `wwt`, `frontend`, `guacd`)
+accepts `extraEnv`, `extraEnvFrom`, `extraVolumes` and
+`extraVolumeMounts`, appended to its container after the chart's own
+entries. An `extraEnv` entry with the name of a chart-set variable comes
+last and wins.
+
+The typical use is a **custom CA** for the api-server's outbound TLS (OIDC
+provider, catalog sync, Wake-on-LAN relay). The image is distroless with a
+read-only root, so a mounted volume is the only way, and Go honors
+`SSL_CERT_FILE`:
+
+```yaml
+apiServer:
+  extraVolumes:
+    - name: ca
+      secret: { secretName: my-ca }
+  extraVolumeMounts:
+    - { name: ca, mountPath: /etc/waas/ca, readOnly: true }
+  extraEnv:
+    - name: SSL_CERT_FILE
+      value: /etc/waas/ca/ca.crt
+```
+
+## guacd network policy
+
+```yaml
+guacd:
+  networkPolicy:
+    enabled: true    # default
+```
+
+On by default since chart 0.6.0: guacd accepts ingress from wwt only, and
+its egress is limited to DNS, the operator-managed desktop pods and
+remote machines outside link-local addresses and
+`apiServer.remoteBlockedCIDRs`. It needs a CNI that **enforces
+NetworkPolicy egress**; on one that does not, the policy is inert, and
+`enabled: false` says so explicitly.
+
 ## Remote-workspace target guard
 
 ```yaml
