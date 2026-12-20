@@ -160,9 +160,12 @@ behavior before the fields existed.
   control characters are refused (the admin API answers 400). It is a
   soft control, rendered inside the user's own container.
 
-As with the clipboard, the grant is read from the connecting user's
-policy when the session starts and fails closed on a resolution error
-(the watermark being the exception: no watermark on failure).
+`fileTransfer` and `audio` are read from the connecting user's policy
+when the session starts and fail closed on a resolution error. The
+watermark and printing come instead from the **workspace owner's**
+policy, read by the operator at reconcile (printing follows the owner's
+`download` grant): two users opening the same workspace see the owner's
+watermark. If resolution fails there, there is simply no watermark.
 
 ## Template visibility in the API
 
