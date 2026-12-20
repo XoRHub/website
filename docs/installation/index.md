@@ -57,6 +57,15 @@ Upgrading to 0.7.0: the template list API is now scoped by policy for
 non-admin users, see
 [Governance, template visibility](../concepts/governance.md#template-visibility-in-the-api).
 
+Upgrading to 0.7.0 also adds the **`kasmvnc-sidecar`** container to
+kasmvnc workloads (see [KasmVNC sessions](../concepts/kasmvnc.md)). It is
+part of the pod template, so already-running kasmvnc workspaces show as
+drifted and get it at their **next scale-up**, not immediately; until
+then the Files section reports that file transfer is not available yet.
+The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
+the same tag as the other components: if you mirror images (for an
+air-gapped install, for example), mirror it too.
+
 ## Uninstall
 
 ```sh
