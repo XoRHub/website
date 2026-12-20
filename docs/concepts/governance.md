@@ -180,7 +180,8 @@ image their policy allows — the same computation as `GET /api/v1/catalog`
 policy the list is empty.
 
 A template outside that set answers like a missing one: `404` on
-`GET /api/v1/workspace-templates/{name}`, and `400 template "x" does not
+`GET /api/v1/workspace-templates/{name}` and
+`GET /api/v1/workspaces/namespace-preview`, and `400 template "x" does not
 exist` on `POST /api/v1/workspaces` (previously the admission webhook's
 403). The portal's creation dialog no longer offers those templates, and
 shows "no template available, contact your administrator" when none is
