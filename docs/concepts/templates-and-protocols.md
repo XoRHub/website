@@ -170,8 +170,10 @@ template without a `kasmvnc` protocol. For what a session offers
 - A key the image does not support stops KasmVNC from starting, so the
   editor warns about it; the save is not blocked, but the workspace
   would not start.
-- The `KASM_SVC_*` environment variables are operator-owned and refused
-  in template `env`.
+- The `KASM_SVC_*` environment variables and `PULSE_SERVER` (which points
+  audio at the sidecar) are operator-owned and refused in template `env`.
+  A workspace override setting them is not refused, but the operator
+  overwrites it.
 :::
 
 ## Creator overrides
