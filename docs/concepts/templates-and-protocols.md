@@ -65,10 +65,7 @@ Which protocols a template may declare follows its `os`:
 
 The admission webhook denies `rdp` on a linux template (and `kasmvnc`
 on a windows one) — see [Troubleshooting](../troubleshooting#template-denied-rdp-on-a-linux-template-or-ssh-anywhere-in-cluster)
-for the exact messages. One caveat when you check the generated
-[CRD reference](../reference/crds/workspacetemplate.mdx): it is built
-from the last released CRDs and still lists `ssh` in this enum — this
-page is the current truth until the next release is synced there.
+for the exact messages.
 
 :::note Looking for SSH?
 `ssh` is **not an in-cluster protocol**: a `WorkspaceTemplate` cannot
