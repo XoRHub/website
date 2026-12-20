@@ -124,7 +124,10 @@ flowchart LR
 - **Rollout**: the sidecar is part of the pod template, so it reaches an
   already-running kasmvnc workspace at its next scale-up (pause and
   resume, or a reload). Until then the workspace shows as drifted and
-  Files says file transfer is not available yet.
+  Files says file transfer is not available yet. This is not a one-off:
+  every platform release changes the sidecar's image tag, and a
+  `maxUploadSize` change edits its env, so either one shows running
+  kasmvnc workspaces as drifted again until their next scale-up.
 
 ## Printing and watermark
 

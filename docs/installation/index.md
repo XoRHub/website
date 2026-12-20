@@ -62,6 +62,8 @@ kasmvnc workloads (see [KasmVNC sessions](../concepts/kasmvnc.md)). It is
 part of the pod template, so already-running kasmvnc workspaces show as
 drifted and get it at their **next scale-up**, not immediately; until
 then the Files section reports that file transfer is not available yet.
+The same happens on every later upgrade, since the sidecar's image tag
+follows the platform release.
 The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
 the same tag as the other components: if you mirror images (for an
 air-gapped install, for example), mirror it too.

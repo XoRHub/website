@@ -152,7 +152,9 @@ operator:
 
 The operator injects the `kasmvnc-sidecar` container next to every
 kasmvnc desktop (see [KasmVNC sessions](../concepts/kasmvnc.md)).
-`maxUploadSize` is the largest upload request it accepts.
+`maxUploadSize` is the largest upload request it accepts. Changing it
+edits the sidecar's env, so running kasmvnc workspaces show as drifted
+and pick the new value up at their next scale-up.
 
 The upload also crosses your ingress, which has its own body limit
 (ingress-nginx cuts bodies at **1m** by default). The chart's `Ingress`
