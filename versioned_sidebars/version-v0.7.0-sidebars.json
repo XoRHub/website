@@ -28,7 +28,8 @@
         "concepts/governance",
         "concepts/placement",
         "concepts/volumes",
-        "concepts/workspace-deletion"
+        "concepts/workspace-deletion",
+        "concepts/kasmvnc"
       ]
     },
     {

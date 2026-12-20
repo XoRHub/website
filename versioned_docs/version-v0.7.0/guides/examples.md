@@ -198,6 +198,13 @@ spec:
   clipboard:
     copyFromWorkspace: true
     pasteToWorkspace: false         # no pasting INTO the workspace
+  fileTransfer:                     # kasmvnc only; absent = denied
+    upload: true
+    download: false                 # download also enables printing
+  audio:                            # kasmvnc only; absent = denied
+    playback: true
+    microphone: false
+  watermark: "{user} %Y-%m-%d %H:%M"  # kasmvnc only; {user} = workspace owner
   overrides:
     allowedFields: [env, resources, protocolParams]
 ```

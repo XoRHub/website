@@ -37,8 +37,17 @@ may:
 | Idle suspend | paused after **2 h** without a session (compute freed, home kept) |
 | Max lifetime | deleted after **336 h / 14 days** — **home volume included** (TTL contract) |
 | Clipboard | both directions allowed |
+| File transfer (upload / download) | **denied** both ways (`defaultPolicy.fileTransfer: {}`, the field is absent from the rendered policy) |
+| Audio playback | allowed (`audio.playback: true`) |
+| Microphone | **denied** — opt-in, a live capture of the user's surroundings |
+| Watermark | none (`defaultPolicy.watermark: ""`, the field is absent from the rendered policy) |
 | Template overrides | `env`, `resources`, `schedule` — still intersected with each template's own allow-list |
 | Remote workspaces | **off** |
+
+File transfer, audio and the watermark only apply to
+[KasmVNC](../concepts/templates-and-protocols.md#protocols) sessions
+(experimental); on KasmVNC, granting `download` also turns printing on.
+The guacd protocols are unaffected.
 
 Two things worth a second look before going to production:
 
@@ -63,7 +72,10 @@ install, is the default policy above (3 workspaces, 14-day TTL…).
 `adminPolicy.enabled: true` renders the explicit escape hatch: priority
 10000, subjects `User:admin` plus whatever IdP groups you add, **no
 limits or lifecycle fields** (absent fields constrain nothing), the
-whole catalog, every override field, remote workspaces on. The bypass
+whole catalog, every override field, remote workspaces on, file
+transfer in both directions (`fileTransfer: { upload: true, download:
+true }`), audio playback **and** microphone (`audio: { playback: true,
+microphone: true }`), and no watermark. The bypass
 is deliberately **a CR you can read and audit** — visible in the
 effective-policy debugger — not a hidden code path.
 
