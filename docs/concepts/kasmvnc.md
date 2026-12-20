@@ -111,7 +111,7 @@ flowchart LR
   the other components.
 - **Resources**: requests `20m` CPU / `32Mi` memory, limits `500m` CPU /
   `128Mi` memory. Not a chart value.
-- **Quotas**: these numbers count toward the policy's `limits.aggregate`
+- **Quotas**: its limits count toward the policy's `limits.aggregate`
   and the namespace ResourceQuota, but not toward `perWorkspace` or the
   image's min/max. See
   [Governance](governance.md#sidecar-and-resource-limits).
