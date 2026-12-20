@@ -29,7 +29,8 @@ flowchart TB
 - **[`WorkspacePolicy`](../reference/crds/workspacepolicy)**: priority,
   subjects (`User`/`Group`), image subset, limits (`maxWorkspaces`,
   `maxRunningWorkspaces`, `perWorkspace`, `aggregate`), lifecycle
-  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, override rights.
+  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, file transfer,
+  audio, watermark, override rights.
 - A user's **effective images** = enabled catalog ∩ policy `images` ∩
   `allowedGroups` match. The same function feeds the webhook, the
   reconciler and the portal — they cannot disagree.
@@ -123,6 +124,22 @@ until its first resume, which runs the full admission check.
 Either field absent means unlimited on that axis. The portal banner
 shows both counters (`used/max` workspaces and running).
 
+## Sidecar and resource limits
+
+`perWorkspace` and the image's `resources.min`/`max` bound the **desktop
+container** alone — what the portal's sizing sliders set. `aggregate` and
+the portal's "used" numbers count the **whole pod**.
+
+On a `kasmvnc` workspace the difference is the
+[`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container: its limits
+count toward `aggregate` and toward the namespace ResourceQuota that an
+`aggregate` cap renders, but **not** toward `perWorkspace` or the image's
+min/max. A desktop sized at the slider's maximum is therefore not denied
+for the sidecar's share. The policy check counts the sidecar even where it is not injected
+(`operator.kasmvncSidecar.enabled: false`, or a template without
+`VNC_PW`), so those numbers stay identical everywhere and err on the safe
+side. The namespace ResourceQuota only sees containers that exist.
+
 ## Clipboard policy
 
 `spec.clipboard` gates the two directions independently
@@ -131,6 +148,60 @@ is stamped into the connection token at session start and enforced by
 the proxy on the wire — no policy match means both directions denied
 while the session itself still opens. Templates and connection
 parameters can only restrict further, never widen.
+
+## File transfer, audio and watermark
+
+Three more policy fields, all aimed at the experimental KasmVNC
+protocol — the guacd protocols (vnc, rdp, ssh) have no file-transfer
+route and no microphone, and have no watermark.
+
+:::warning Absent does not mean the same thing everywhere
+An absent `clipboard` means **allowed**; an absent `fileTransfer` or
+`audio` means **denied**. Both are wider channels, and denial is the
+behavior before the fields existed.
+:::
+
+- **`fileTransfer`** (`upload`, `download`) gates the portal's Files
+  section independently per direction. Listing needs either direction.
+  On KasmVNC, granting `download` also turns the printer service on
+  (print-to-PDF then download is the same egress class).
+- **`audio`** (`playback`, `microphone`) gates the session's sound per
+  direction: the workspace's sound in the browser, and the browser's
+  microphone into the workspace. The guacd protocols are unaffected —
+  their audio stays `enable-audio` plus the template's `exposeAudioPort`.
+- **`watermark`** is a text rendered over the desktop. `{user}` is
+  replaced by the workspace owner's username and `strftime` directives
+  (such as `%H:%M`) are expanded live. Empty or absent means no
+  watermark. At most **200 characters**; single quotes (`'`), `$` and
+  control characters are refused (the admin API answers 400). It is a
+  soft control, rendered inside the user's own container.
+
+`fileTransfer` and `audio` are read from the connecting user's policy
+when the session starts and fail closed on a resolution error. The
+watermark and printing come instead from the **workspace owner's**
+policy, read by the operator at reconcile (printing follows the owner's
+`download` grant): two users opening the same workspace see the owner's
+watermark. If resolution fails there, there is simply no watermark.
+
+## Template visibility in the API
+
+:::warning Behavior change in 0.7.0
+`GET /api/v1/workspace-templates` is now **scoped by policy** for
+non-admins; it used to return every template to any authenticated user.
+:::
+
+An admin still gets every template. A user gets the templates whose
+image their policy allows — the same computation as `GET /api/v1/catalog`
+— plus those their existing workspaces already use. With no applicable
+policy the list is empty.
+
+A template outside that set answers like a missing one: `404` on
+`GET /api/v1/workspace-templates/{name}` and
+`GET /api/v1/workspaces/namespace-preview`, and `400 template "x" does not
+exist` on `POST /api/v1/workspaces` (previously the admission webhook's
+403). The portal's creation dialog no longer offers those templates, and
+shows "no template available, contact your administrator" when none is
+left.
 
 ## Override restriction
 

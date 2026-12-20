@@ -53,6 +53,21 @@ helm upgrade waas oci://ghcr.io/xorhub/waas/charts/waas --version <chart-version
 CRDs are shipped with the chart. Generated secrets (JWT signing key,
 internal token, PostgreSQL password) are kept across upgrades.
 
+Upgrading to 0.7.0: the template list API is now scoped by policy for
+non-admin users, see
+[Governance, template visibility](../concepts/governance.md#template-visibility-in-the-api).
+
+Upgrading to 0.7.0 also adds the **`kasmvnc-sidecar`** container to
+kasmvnc workloads (see [KasmVNC sessions](../concepts/kasmvnc.md)). It is
+part of the pod template, so already-running kasmvnc workspaces show as
+drifted and get it at their **next scale-up**, not immediately; until
+then the Files section reports that file transfer is not available yet.
+The same happens on every later upgrade, since the sidecar's image tag
+follows the platform release.
+The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
+the same tag as the other components: if you mirror images (for an
+air-gapped install, for example), mirror it too.
+
 ## Uninstall
 
 ```sh
@@ -67,9 +82,10 @@ see [Volumes](../concepts/volumes.md) for the retention model.
 - **Ingress enabled** on `waas.example.com` (change `ingress.host`),
   TLS via your cert-manager issuer (`ingress.tls.issuerRef`). A Gateway
   API `HTTPRoute` can be used instead (`httpRoute.enabled`).
-- A bundled **PostgreSQL 17** StatefulSet (`postgres.enabled: true`).
+- A bundled **PostgreSQL 18** StatefulSet (`postgres.enabled: true`).
   Point `postgres.externalURL`/`externalURLSecretRef` at your own
-  instance for production.
+  instance for production. Its major version is never migrated for
+  you — see [PostgreSQL major upgrades](configuration.md#postgresql-major-upgrades).
 - A **default `WorkspacePolicy`** (`defaultPolicy.*`): without at least
   one policy **nobody** can create a workspace — WaaS is fail-closed by
   design. The bootstrap policy is a visible, auditable CR you can edit

@@ -65,10 +65,7 @@ Which protocols a template may declare follows its `os`:
 
 The admission webhook denies `rdp` on a linux template (and `kasmvnc`
 on a windows one) — see [Troubleshooting](../troubleshooting#template-denied-rdp-on-a-linux-template-or-ssh-anywhere-in-cluster)
-for the exact messages. One caveat when you check the generated
-[CRD reference](../reference/crds/workspacetemplate.mdx): it is built
-from the last released CRDs and still lists `ssh` in this enum — this
-page is the current truth until the next release is synced there.
+for the exact messages.
 
 :::note Looking for SSH?
 `ssh` is **not an in-cluster protocol**: a `WorkspaceTemplate` cannot
@@ -142,6 +139,42 @@ Usernames default per protocol when no credentials Secret sets one:
 no such account — so a windows template (**Not Implemented Yet**)
 whose `rdp` entry names no Secret is refused at connect time with an
 error saying so.
+
+## KasmVNC configuration
+
+Two template fields shape a `kasmvnc` desktop. Both are rejected on a
+template without a `kasmvnc` protocol. For what a session offers
+(Files, audio…) see [KasmVNC sessions](kasmvnc.md).
+
+- **`spec.kasmvncConfig`** is the raw user-level KasmVNC YAML. KasmVNC
+  merges it over the image's own defaults, so a partial file inherits
+  every key it leaves out. The admin template editor edits it in three
+  tabs over the same text: **Essentials** (everyday controls such as
+  resolution, frame rate, image quality, inactivity disconnect),
+  **Advanced** (every option the image documents, searchable) and
+  **YAML**. The option list is read from the image itself, so it
+  follows the image version; only keys you set explicitly are written.
+  Editing in the structured tabs re-serializes the YAML, which drops
+  comments typed in the YAML tab.
+- **`spec.kasmvncShowSidebar: true`** (or **Show the KasmVNC sidebar**
+  in the editor's Protocols tab) shows KasmVNC's own control bar in the
+  session. It is presentation only: it grants no clipboard, file, audio
+  or microphone access and changes no policy.
+
+:::warning Keys the template may not set
+- The keys the **policy** owns — the clipboard DLP keys and the
+  watermark — are refused in `kasmvncConfig` (webhook and API; the editor
+  flags them with a **Remove** action, and the API refuses the save while
+  they are set). Set clipboard and watermark in the
+  [policy](governance.md) instead.
+- A key the image does not support stops KasmVNC from starting, so the
+  editor warns about it; the save is not blocked, but the workspace
+  would not start.
+- The `KASM_SVC_*` environment variables and `PULSE_SERVER` (which points
+  audio at the sidecar) are operator-owned and refused in template `env`.
+  A workspace override setting them is not refused, but the operator
+  overwrites it.
+:::
 
 ## Creator overrides
 
@@ -226,17 +259,23 @@ KasmVNC, reverse-proxied by wwt; and — once Windows workspaces exist
 
 | Feature            | VNC (linux pod)                         | RDP (windows VM — Not Implemented Yet)                                                                | KasmVNC (experimental) |
 | ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`) | ⚙️ guacd's RDP audio channel (`disable-audio`); no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ❌                     |
+| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`) | ⚙️ guacd's RDP audio channel (`disable-audio`); no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ✅ policy-gated (`audio.playback`), session-menu toggle |
+| Microphone         | ❌                                      | ⚙️ `enable-audio-input` exists but the web client has no capture wiring — inert                      | ✅ policy-gated (`audio.microphone`), session-menu toggle (the browser needs HTTPS) |
 | Governed clipboard | ✅ live                                 | ✅ by design, text only (same filter) — not verified in a live session                                | ✅ container-side      |
 | Persistent home    | ✅                                      | ✅                                                                                                    | ✅                     |
-| File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | 🚫                     |
+| File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | ✅ policy-gated (`fileTransfer`), session-menu Files: list, download, upload into `~/Uploads` |
+| Printing           | ❌                                      | ❌                                                                                                    | ⚙️ policy-gated, follows `download` |
+| Watermark          | ❌                                      | ❌                                                                                                    | ✅ policy `watermark` text |
 | Session recording  | 🚫 platform-blocked                     | 🚫                                                                                                    | ❌                     |
 | Keyboard layout    | N/A (direct keysyms)                    | ✅ `server-layout`, auto-detected from the browser locale                                             | N/A                    |
+| Key remapping      | ✅ user preference                      | ✅ same                                                                                               | ❌ guacd protocols only |
 | Dynamic resize     | ✅                                      | ❌ no pod to resize in; guacd-native `resize-method` is the only candidate, unverified                | ✅ native              |
+| Full screen        | ✅ + Keyboard Lock (Chromium only)      | ✅                                                                                                    | ✅ + Keyboard Lock     |
+| Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ client auto-reconnect, then Retry |
 
 Legend: ✅ supported · ⚙️ advanced/YAML only · 🚫 deliberately blocked
-for everyone (until the feature ships with its own policy gate) ·
-❌ absent · N/A not applicable.
+for everyone (on guacd protocols, until the feature ships with its own
+policy gate) · ❌ absent · N/A not applicable.
 
 :::caution The RDP column is design, not a verified session
 Windows workspaces are **Not Implemented Yet**. The column describes
@@ -261,5 +300,25 @@ Shipped alongside templates and worth knowing about: **split view**
 (1–3 desktops side by side with draggable dividers), **folders** to
 group workspaces, per-user **connection-parameter preferences**
 (re-validated server-side at every connect), and light/dark **theme**.
+
+Two more worth knowing, both on the Linux protocols' desktop session:
+
+- **Key remapping** — a per-user preference (source key → sent key,
+  for instance `Meta_L` → `Alt_L`), at most 64 rules, edited in the
+  profile page and in the session menu. It applies to the guacd
+  sessions (`vnc`, and `ssh`/`rdp` on remote workspaces), **not** to
+  KasmVNC. An edit applies on the next keystroke, no reconnect. It only
+  fires when the key actually reaches the page: OS-reserved shortcuts
+  such as Alt+Tab never do without the Keyboard Lock below.
+- **Keyboard Lock** — in fullscreen, Chromium-based browsers can hand
+  the page keys the OS would otherwise keep (Meta/Win, Alt+Tab,
+  Cmd+Tab; Win+L and Ctrl+Alt+Del stay out of reach). It is held when
+  fullscreen is entered from the session menu's button (or the KasmVNC
+  control bar's, if the template shows it), not with F11, and not in
+  split view.
+
+User preferences, including the key-remap rules, are **synced across
+tabs**: a change in another tab of the same browser arrives at once,
+from another browser or device when the tab becomes visible again.
 
 ![Placeholder — template picker with icons in the creation dialog](/img/placeholders/template-picker.png)
