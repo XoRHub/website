@@ -164,6 +164,25 @@ As with the clipboard, the grant is read from the connecting user's
 policy when the session starts and fails closed on a resolution error
 (the watermark being the exception: no watermark on failure).
 
+## Template visibility in the API
+
+:::warning Behavior change in 0.7.0
+`GET /api/v1/workspace-templates` is now **scoped by policy** for
+non-admins; it used to return every template to any authenticated user.
+:::
+
+An admin still gets every template. A user gets the templates whose
+image their policy allows — the same computation as `GET /api/v1/catalog`
+— plus those their existing workspaces already use. With no applicable
+policy the list is empty.
+
+A template outside that set answers like a missing one: `404` on
+`GET /api/v1/workspace-templates/{name}`, and `400 template "x" does not
+exist` on `POST /api/v1/workspaces` (previously the admission webhook's
+403). The portal's creation dialog no longer offers those templates, and
+shows "no template available, contact your administrator" when none is
+left.
+
 ## Override restriction
 
 `spec.overrides.allowedFields` on the policy bounds template overrides
