@@ -67,9 +67,10 @@ see [Volumes](../concepts/volumes.md) for the retention model.
 - **Ingress enabled** on `waas.example.com` (change `ingress.host`),
   TLS via your cert-manager issuer (`ingress.tls.issuerRef`). A Gateway
   API `HTTPRoute` can be used instead (`httpRoute.enabled`).
-- A bundled **PostgreSQL 17** StatefulSet (`postgres.enabled: true`).
+- A bundled **PostgreSQL 18** StatefulSet (`postgres.enabled: true`).
   Point `postgres.externalURL`/`externalURLSecretRef` at your own
-  instance for production.
+  instance for production. Its major version is never migrated for
+  you — see [PostgreSQL major upgrades](configuration.md#postgresql-major-upgrades).
 - A **default `WorkspacePolicy`** (`defaultPolicy.*`): without at least
   one policy **nobody** can create a workspace — WaaS is fail-closed by
   design. The bootstrap policy is a visible, auditable CR you can edit

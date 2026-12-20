@@ -63,7 +63,7 @@ Notes worth knowing:
 
 ## Database
 
-The chart bundles PostgreSQL 17 for convenience. For production, bring
+The chart bundles PostgreSQL 18 for convenience. For production, bring
 your own:
 
 ```yaml
@@ -77,6 +77,21 @@ yours to do. For the **bundled** instance the chart builds the URL and
 pins `postgres.sslMode: disable`: the bundled StatefulSet serves no TLS,
 so that is a description of reality rather than a downgrade. Raise it
 only after wiring certificates into that instance yourself.
+
+### PostgreSQL major upgrades
+
+:::warning
+The chart does **not** migrate data between PostgreSQL major versions.
+Changing the major of `postgres.image` on an existing PVC makes the pod
+fail with `database files are incompatible with server`.
+:::
+
+To change major, either back up the old instance with `pg_dumpall` and
+restore into a new instance (delete the old `data-<release>-postgres-0`
+PVC before starting the new major, or install under a new release name),
+or point the chart at an external database with `postgres.enabled: false`
+and `postgres.externalURL` (or `postgres.externalURLSecretRef`). Minor and
+patch updates within the same major remain safe.
 
 ## Workspace placement
 
