@@ -187,6 +187,29 @@ protocol entry also needs `exposeAudioPort: true` (opens PulseAudio's
 silently. See
 [Templates and protocols](concepts/templates-and-protocols#protocol--feature-matrix).
 
+## KasmVNC: Files, audio and configuration problems
+
+How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
+
+- **Upload fails with 413**: the file is over
+  `operator.kasmvncSidecar.maxUploadSize` (1Gi by default), or over your
+  ingress controller's body limit. The chart sets that limit for
+  ingress-nginx only; with another controller, raise its limit to match,
+  see [Configuration](installation/configuration#kasmvnc-uploads). A
+  full home volume answers 507 instead.
+- **Files shows 503 or "not available"**: the `kasmvnc-sidecar` is off
+  (`operator.kasmvncSidecar.enabled: false`) or not in the pod yet. On a
+  workspace that was running when the sidecar arrived, it appears at the
+  next scale-up: pause and resume it.
+- **The microphone toggle fails**: the browser only captures audio on
+  HTTPS. A plain-HTTP deployment has no microphone, and a refused
+  permission or a missing device reads the same.
+- **The template editor flags a key in the YAML tab**: a key owned by the
+  policy (clipboard DLP, watermark) or one the image does not support.
+  Use **Remove**: the API refuses to save while a policy-managed key is
+  set, and an unsupported one would stop KasmVNC from starting. See
+  [Templates and protocols](concepts/templates-and-protocols#kasmvnc-configuration).
+
 ## Workspace stuck in Terminating
 
 Read the `TeardownFailed` event/condition on the CR — the finalizer
