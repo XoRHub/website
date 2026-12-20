@@ -135,9 +135,10 @@ On a `kasmvnc` workspace the difference is the
 count toward `aggregate` and toward the namespace ResourceQuota that an
 `aggregate` cap renders, but **not** toward `perWorkspace` or the image's
 min/max. A desktop sized at the slider's maximum is therefore not denied
-for the sidecar's share. The sidecar is counted even where it is not
-injected (`operator.kasmvncSidecar.enabled: false`), so the numbers stay
-identical everywhere and err on the safe side.
+for the sidecar's share. The policy check counts the sidecar even where it is not injected
+(`operator.kasmvncSidecar.enabled: false`, or a template without
+`VNC_PW`), so those numbers stay identical everywhere and err on the safe
+side. The namespace ResourceQuota only sees containers that exist.
 
 ## Clipboard policy
 
