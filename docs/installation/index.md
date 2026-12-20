@@ -53,6 +53,10 @@ helm upgrade waas oci://ghcr.io/xorhub/waas/charts/waas --version <chart-version
 CRDs are shipped with the chart. Generated secrets (JWT signing key,
 internal token, PostgreSQL password) are kept across upgrades.
 
+Upgrading to 0.7.0: the template list API is now scoped by policy for
+non-admin users, see
+[Governance, template visibility](../concepts/governance.md#template-visibility-in-the-api).
+
 ## Uninstall
 
 ```sh
