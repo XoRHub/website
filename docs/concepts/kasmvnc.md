@@ -6,17 +6,17 @@ description: What a KasmVNC session gives users — Files, audio, quality preset
 
 # KasmVNC sessions
 
-A `kasmvnc` template serves an official `kasmweb/*` image through its
-native web client, reverse-proxied by the platform (see
-[Templates and protocols](templates-and-protocols.md) for the protocol
-itself). This page covers what such a session offers on top of the
-desktop, who controls each feature, and what the admin has to know.
-
 :::warning KasmVNC is experimental
 The `kasmvnc` protocol is at an **experimental** stage. It may change
 incompatibly or be **removed at any time**, without a deprecation
 cycle. Don't build production templates on it — prefer `vnc`.
 :::
+
+A `kasmvnc` template serves an official `kasmweb/*` image through its
+native web client, reverse-proxied by the platform (see
+[Templates and protocols](templates-and-protocols.md) for the protocol
+itself). This page covers what such a session offers on top of the
+desktop, who controls each feature, and what the admin has to know.
 
 ## What users get
 
