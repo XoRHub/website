@@ -140,6 +140,40 @@ no such account — so a windows template (**Not Implemented Yet**)
 whose `rdp` entry names no Secret is refused at connect time with an
 error saying so.
 
+## KasmVNC configuration
+
+Two template fields shape a `kasmvnc` desktop. Both are rejected on a
+template without a `kasmvnc` protocol. For what a session offers
+(Files, audio…) see [KasmVNC sessions](kasmvnc.md).
+
+- **`spec.kasmvncConfig`** is the raw user-level KasmVNC YAML. KasmVNC
+  merges it over the image's own defaults, so a partial file inherits
+  every key it leaves out. The admin template editor edits it in three
+  tabs over the same text: **Essentials** (everyday controls such as
+  resolution, frame rate, image quality, inactivity disconnect),
+  **Advanced** (every option the image documents, searchable) and
+  **YAML**. The option list is read from the image itself, so it
+  follows the image version; only keys you set explicitly are written.
+  Editing in the structured tabs re-serializes the YAML, which drops
+  comments typed in the YAML tab.
+- **`spec.kasmvncShowSidebar: true`** (or **Show the KasmVNC sidebar**
+  in the editor's Protocols tab) shows KasmVNC's own control bar in the
+  session. It is presentation only: it grants no clipboard, file, audio
+  or microphone access and changes no policy.
+
+:::warning Keys the template may not set
+- The keys the **policy** owns — the clipboard DLP keys and the
+  watermark — are refused in `kasmvncConfig` (webhook and API; the editor
+  flags them with a **Remove** action, and the API refuses the save while
+  they are set). Set clipboard and watermark in the
+  [policy](governance.md) instead.
+- A key the image does not support stops KasmVNC from starting, so the
+  editor warns about it; the save is not blocked, but the workspace
+  would not start.
+- The `KASM_SVC_*` environment variables are operator-owned and refused
+  in template `env`.
+:::
+
 ## Creator overrides
 
 The template decides what workspace creators may deviate:
