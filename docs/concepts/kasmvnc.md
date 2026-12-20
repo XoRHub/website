@@ -135,9 +135,8 @@ Two more policy fields act on the desktop container itself.
 
 - **Printing** is tied to `fileTransfer.download`: print-to-PDF then a
   browser download is the same kind of egress.
-- **Watermark** is a text drawn over the desktop. `{user}` is replaced by
-  the owner's username and [`strftime`](https://man7.org/linux/man-pages/man3/strftime.3.html)
-  directives (`%H:%M`, `%Y-%m-%d`) are expanded live.
+- **Watermark** is a text drawn over the desktop; its syntax is in
+  [Governance](governance.md#file-transfer-audio-and-watermark).
 
 Both are **soft controls**: they are rendered inside the user's own
 container, which the user can reconfigure. They are a deterrent and a
