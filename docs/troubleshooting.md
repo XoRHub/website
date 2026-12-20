@@ -203,7 +203,9 @@ How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
 - **Files shows 503 or "not available"**: the `kasmvnc-sidecar` is off
   (`operator.kasmvncSidecar.enabled: false`) or not in the pod yet. On a
   workspace that was running when the sidecar arrived, it appears at the
-  next scale-up: pause and resume it.
+  next scale-up: pause and resume it. The portal's "restart it to enable
+  it" only helps while the sidecar is enabled; with
+  `enabled: false` the message stays.
 - **The microphone toggle fails**: the browser only captures audio on
   HTTPS. A plain-HTTP deployment has no microphone, and a refused
   permission or a missing device reads the same.

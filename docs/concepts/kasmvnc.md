@@ -116,7 +116,9 @@ flowchart LR
   image's min/max. See
   [Governance](governance.md#sidecar-and-resource-limits).
 - **Switch**: `operator.kasmvncSidecar.enabled: false` removes it. The
-  Files section then answers 503 and audio reads "not available". A
+  Files section then answers 503 and audio reads "not available" (the
+  portal text suggests restarting the workspace, which only helps while
+  the sidecar is enabled). A
   kasmvnc template whose desktop has no `VNC_PW` env gets no sidecar
   either.
 - **Rollout**: the sidecar is part of the pod template, so it reaches an
