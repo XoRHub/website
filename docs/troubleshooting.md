@@ -195,8 +195,11 @@ How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
   `operator.kasmvncSidecar.maxUploadSize` (1Gi by default), or over your
   ingress controller's body limit. The chart sets that limit for
   ingress-nginx only; with another controller, raise its limit to match,
-  see [Configuration](installation/configuration#kasmvnc-uploads). A
-  full home volume answers 507 instead.
+  see [Configuration](installation/configuration#kasmvnc-uploads).
+- **Upload reads "Could not reach the workspace files"**: the portal shows
+  this for any failure it has no specific message for, notably a full
+  home volume or a multi-file upload that failed midway. Free some space
+  in the home volume; files already stored stay in `~/Uploads`.
 - **Files shows 503 or "not available"**: the `kasmvnc-sidecar` is off
   (`operator.kasmvncSidecar.enabled: false`) or not in the pod yet. On a
   workspace that was running when the sidecar arrived, it appears at the

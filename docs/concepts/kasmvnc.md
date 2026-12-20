@@ -46,9 +46,9 @@ hidden.
   missing). An upload **never overwrites**: a name already taken becomes
   `report (1).pdf`, `report (2).pdf`… There is no delete, rename or move.
 - A request above the size cap is refused with **413** and no partial
-  file is left behind. A full home volume answers **507**. A multi-file
-  upload that fails midway keeps the files already stored, and the error
-  names them.
+  file is left behind. A full home volume, or a multi-file upload that
+  fails midway, reads "Could not reach the workspace files" in the
+  portal. Files already stored stay in `~/Uploads`.
 - Directories mounted under the home by the template's `volumes`
   passthrough are not mirrored: the listing shows them empty, and an
   upload into one lands on the home volume, hidden behind the mount in
