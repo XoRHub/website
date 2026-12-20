@@ -226,17 +226,23 @@ KasmVNC, reverse-proxied by wwt; and — once Windows workspaces exist
 
 | Feature            | VNC (linux pod)                         | RDP (windows VM — Not Implemented Yet)                                                                | KasmVNC (experimental) |
 | ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`) | ⚙️ guacd's RDP audio channel (`disable-audio`); no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ❌                     |
+| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`) | ⚙️ guacd's RDP audio channel (`disable-audio`); no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ✅ policy-gated (`audio.playback`), session-menu toggle |
+| Microphone         | ❌                                      | ⚙️ `enable-audio-input` exists but the web client has no capture wiring — inert                      | ✅ policy-gated (`audio.microphone`), session-menu toggle (the browser needs HTTPS) |
 | Governed clipboard | ✅ live                                 | ✅ by design, text only (same filter) — not verified in a live session                                | ✅ container-side      |
 | Persistent home    | ✅                                      | ✅                                                                                                    | ✅                     |
-| File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | 🚫                     |
+| File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | ✅ policy-gated (`fileTransfer`), session-menu Files: list, download, upload into `~/Uploads` |
+| Printing           | ❌                                      | ❌                                                                                                    | ⚙️ policy-gated, follows `download` |
+| Watermark          | ❌                                      | ❌                                                                                                    | ✅ policy `watermark` text |
 | Session recording  | 🚫 platform-blocked                     | 🚫                                                                                                    | ❌                     |
 | Keyboard layout    | N/A (direct keysyms)                    | ✅ `server-layout`, auto-detected from the browser locale                                             | N/A                    |
+| Key remapping      | ✅ user preference                      | ✅ same                                                                                               | ❌ guacd protocols only |
 | Dynamic resize     | ✅                                      | ❌ no pod to resize in; guacd-native `resize-method` is the only candidate, unverified                | ✅ native              |
+| Full screen        | ✅ + Keyboard Lock (Chromium only)      | ✅                                                                                                    | ✅ + Keyboard Lock     |
+| Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ client auto-reconnect, then Retry |
 
 Legend: ✅ supported · ⚙️ advanced/YAML only · 🚫 deliberately blocked
-for everyone (until the feature ships with its own policy gate) ·
-❌ absent · N/A not applicable.
+for everyone (on guacd protocols, until the feature ships with its own
+policy gate) · ❌ absent · N/A not applicable.
 
 :::caution The RDP column is design, not a verified session
 Windows workspaces are **Not Implemented Yet**. The column describes
