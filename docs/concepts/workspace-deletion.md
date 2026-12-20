@@ -22,6 +22,11 @@ prune, or a policy TTL.
 | Namespace (if `DeleteWhenEmpty`) | the operator's namespace janitor, once truly empty |
 | Session rows (database) | api-server — immediately on API deletion, by a background sweeper for kubectl/ArgoCD deletions |
 
+The same sweeper also ends KasmVNC sessions that stopped sending a
+heartbeat (after a 30 s grace), audited as `session.stream_ended`. A
+guacd end-of-session callback lost to a wwt crash is only cleaned up
+when its workspace is deleted.
+
 ## When teardown fails
 
 A failing teardown is **never silent**: every attempt emits a Warning

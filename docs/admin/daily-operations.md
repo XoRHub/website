@@ -169,4 +169,6 @@ helm upgrade waas oci://ghcr.io/xorhub/waas/charts/waas --version <chart-version
 CRDs ship with the chart; generated secrets survive upgrades. Running
 desktops are not restarted by a platform upgrade — workspaces pick up
 template-level changes at their next scale-up boundary (or via the
-reload badge).
+reload badge). Upgrading to 0.7.0: the template list API is now scoped
+by policy for non-admin users, see
+[Governance, template visibility](../concepts/governance.md#template-visibility-in-the-api).

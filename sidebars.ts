@@ -21,6 +21,7 @@ const sidebars: SidebarsConfig = {
         'concepts/placement',
         'concepts/volumes',
         'concepts/workspace-deletion',
+        'concepts/kasmvnc',
       ],
     },
     {
