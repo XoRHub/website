@@ -37,10 +37,10 @@ may:
 | Idle suspend | paused after **2 h** without a session (compute freed, home kept) |
 | Max lifetime | deleted after **336 h / 14 days** — **home volume included** (TTL contract) |
 | Clipboard | both directions allowed |
-| File transfer (upload / download) | **denied** both ways (`fileTransfer: {}`) |
+| File transfer (upload / download) | **denied** both ways (`defaultPolicy.fileTransfer: {}`, the field is absent from the rendered policy) |
 | Audio playback | allowed (`audio.playback: true`) |
 | Microphone | **denied** — opt-in, a live capture of the user's surroundings |
-| Watermark | none (`watermark: ""`) |
+| Watermark | none (`defaultPolicy.watermark: ""`, the field is absent from the rendered policy) |
 | Template overrides | `env`, `resources`, `schedule` — still intersected with each template's own allow-list |
 | Remote workspaces | **off** |
 
