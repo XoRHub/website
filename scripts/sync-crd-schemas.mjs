@@ -21,12 +21,10 @@ import {copyFileSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const GROUP = 'waas.xorhub.io';
-const SCHEMAS = [
-  'workspace_v1alpha1.json',
-  'workspacetemplate_v1alpha1.json',
-  'workspacepolicy_v1alpha1.json',
-  'workspaceimage_v1alpha1.json',
-];
+const VERSION = 'v1alpha2';
+const SCHEMAS = ['workspace', 'workspacetemplate', 'workspacepolicy', 'workspaceimage'].map(
+  (k) => `${k}_${VERSION}.json`,
+);
 const OUT_DIR = join('crd-schemas', GROUP);
 
 const args = process.argv.slice(2);

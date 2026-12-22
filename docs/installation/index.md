@@ -46,12 +46,26 @@ kubectl -n waas logs deploy/waas-api-server | grep -i password
 
 ## Upgrade
 
+Helm installs the chart's `crds/` on first install only and never
+upgrades them: apply the new CRDs before every `helm upgrade`. Apply them
+server-side (the larger CRDs come close to the 256 KiB annotation limit
+of a client-side apply), forcing conflicts with the field manager of the
+first install. From a source checkout, `make crds-apply` does the same.
+
 ```sh
+helm pull oci://ghcr.io/xorhub/waas/charts/waas --version <chart-version> --untar
+kubectl apply --server-side --force-conflicts -f waas/crds/
 helm upgrade waas oci://ghcr.io/xorhub/waas/charts/waas --version <chart-version>
 ```
 
-CRDs are shipped with the chart. Generated secrets (JWT signing key,
-internal token, PostgreSQL password) are kept across upgrades.
+`helm pull --untar` extracts the chart into `./waas/`, hence the
+`waas/crds/` path.
+
+Upgrading from 0.7.x to 0.8.x is a migration, not a plain upgrade: see
+[Upgrading to 0.8](upgrade-0.8.md).
+
+Generated secrets (JWT signing key, internal token, PostgreSQL
+password) are kept across upgrades.
 
 Upgrading to 0.7.0: the template list API is now scoped by policy for
 non-admin users, see

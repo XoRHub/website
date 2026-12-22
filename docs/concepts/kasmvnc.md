@@ -18,6 +18,10 @@ native web client, reverse-proxied by the platform (see
 itself). This page covers what such a session offers on top of the
 desktop, who controls each feature, and what the admin has to know.
 
+A session is served under `/p/kasmvnc/<session>/`; the home directory
+defaults to `/home/kasm-user` (the `kasmweb/*` images' home). Upgrading from 0.7.x?
+See [Upgrading to 0.8](../installation/upgrade-0.8.md).
+
 ## What users get
 
 Everything below lives in the **session menu**. A section only shows

@@ -21,16 +21,17 @@ import {readFileSync, mkdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const GROUP = 'waas.xorhub.io';
-const API_VERSION = `${GROUP}/v1alpha1`;
+const VERSION = 'v1alpha2';
+const API_VERSION = `${GROUP}/${VERSION}`;
 const SCHEMA_DIR = join('crd-schemas', GROUP);
 const OUT_DIR = join('docs', 'reference', 'crds');
 const DATA_DIR = join(OUT_DIR, '_data');
 
 const CRDS = [
-  {file: 'workspace_v1alpha1.json', kind: 'Workspace', short: 'ws', plural: 'workspaces', position: 2, openDepth: 2},
-  {file: 'workspacetemplate_v1alpha1.json', kind: 'WorkspaceTemplate', short: 'wst', plural: 'workspacetemplates', position: 3, openDepth: 2},
-  {file: 'workspacepolicy_v1alpha1.json', kind: 'WorkspacePolicy', short: 'wsp', plural: 'workspacepolicies', position: 4, openDepth: 99},
-  {file: 'workspaceimage_v1alpha1.json', kind: 'WorkspaceImage', short: 'wsi', plural: 'workspaceimages', position: 5, openDepth: 99},
+  {file: `workspace_${VERSION}.json`, kind: 'Workspace', short: 'ws', plural: 'workspaces', position: 2, openDepth: 2},
+  {file: `workspacetemplate_${VERSION}.json`, kind: 'WorkspaceTemplate', short: 'wst', plural: 'workspacetemplates', position: 3, openDepth: 2},
+  {file: `workspacepolicy_${VERSION}.json`, kind: 'WorkspacePolicy', short: 'wsp', plural: 'workspacepolicies', position: 4, openDepth: 99},
+  {file: `workspaceimage_${VERSION}.json`, kind: 'WorkspaceImage', short: 'wsi', plural: 'workspaceimages', position: 5, openDepth: 99},
 ];
 
 const waasRef = readFileSync(join('crd-schemas', 'WAAS_REF'), 'utf8').trim();
