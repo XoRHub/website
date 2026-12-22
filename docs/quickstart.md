@@ -61,7 +61,7 @@ protocols. Apply this minimal template (adjust the image tag to the
 [current catalog](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)):
 
 ```yaml title="template.yaml"
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspaceTemplate
 metadata:
   name: ubuntu-desktop
@@ -71,8 +71,10 @@ spec:
   description: "Full XFCE desktop over VNC."
   os: linux
   image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.4.2
-  port: 5901
-  homeSize: 10Gi
+  protocols:
+    - name: vnc
+      port: 5901
+      default: true
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 4Gi }
@@ -107,7 +109,7 @@ create.
 Or declaratively — the GitOps way:
 
 ```yaml title="workspace.yaml"
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: Workspace
 metadata:
   name: alice-ubuntu

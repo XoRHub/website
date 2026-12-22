@@ -81,8 +81,9 @@ incompatibly or be **removed at any time**, without a deprecation
 cycle. Don't build production templates on it — prefer `vnc`.
 :::
 
-- With no `protocols` at all, one is synthesized from `os`/`port`
-  (linux → `vnc:5901`, windows → `rdp:3389`).
+- `protocols` is **required** with at least one entry: nothing is
+  synthesized, and there is no template-level `port` (each entry carries
+  its own).
 - Every `params` key is validated at admission against the platform's
   parameter registry: unknown names and platform-owned parameters
   (credentials, gateways, `enable-sftp`, recording, …) are rejected for
@@ -142,11 +143,11 @@ error saying so.
 
 ## KasmVNC configuration
 
-Two template fields shape a `kasmvnc` desktop. Both are rejected on a
-template without a `kasmvnc` protocol. For what a session offers
-(Files, audio…) see [KasmVNC sessions](kasmvnc.md).
+Two settings on the `kasmvnc` protocol entry shape a `kasmvnc` desktop;
+a `config` or `options` on a protocol that reads none is refused. For
+what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
 
-- **`spec.kasmvncConfig`** is the raw user-level KasmVNC YAML. KasmVNC
+- **`protocols[].config`** is the raw user-level KasmVNC YAML. KasmVNC
   merges it over the image's own defaults, so a partial file inherits
   every key it leaves out. The admin template editor edits it in three
   tabs over the same text: **Essentials** (everyday controls such as
@@ -156,14 +157,19 @@ template without a `kasmvnc` protocol. For what a session offers
   follows the image version; only keys you set explicitly are written.
   Editing in the structured tabs re-serializes the YAML, which drops
   comments typed in the YAML tab.
-- **`spec.kasmvncShowSidebar: true`** (or **Show the KasmVNC sidebar**
-  in the editor's Protocols tab) shows KasmVNC's own control bar in the
+- **`protocols[].options.showSidebar: "true"`** (a quoted string; or
+  **Show the KasmVNC sidebar** in the editor's Protocols tab) shows KasmVNC's own control bar in the
   session. It is presentation only: it grants no clipboard, file, audio
   or microphone access and changes no policy.
 
+:::note
+Upgrading from 0.7.x? These settings moved from `spec.kasmvncConfig` and
+`spec.kasmvncShowSidebar`: see [Upgrading to 0.8](../installation/upgrade-0.8.md).
+:::
+
 :::warning Keys the template may not set
 - The keys the **policy** owns — the clipboard DLP keys and the
-  watermark — are refused in `kasmvncConfig` (webhook and API; the editor
+  watermark — are refused in `config` (webhook and API; the editor
   flags them with a **Remove** action, and the API refuses the save while
   they are set). Set clipboard and watermark in the
   [policy](governance.md) instead.

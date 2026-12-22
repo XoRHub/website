@@ -7,7 +7,7 @@ description: The four CRDs and how they fit together.
 # Concepts
 
 Everything in WaaS revolves around four CRDs in the
-`waas.xorhub.io/v1alpha1` API group:
+`waas.xorhub.io/v1alpha2` API group:
 
 ```mermaid
 flowchart LR

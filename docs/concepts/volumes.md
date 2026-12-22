@@ -7,8 +7,9 @@ description: Home volume retention, reuse and storage quotas.
 # Volumes
 
 Every workspace gets a **home volume** — a PVC mounted at the desktop
-user's home directory (default `/home/waas_user`, configurable per
-template via `spec.homeMountPath`). It is the only thing that survives
+user's home directory (default `/home/waas_user`, or `/home/kasm-user`
+on a `kasmvnc` template; configurable per template via
+`spec.homeVolume.mountPath`). It is the only thing that survives
 pod restarts, pauses, image changes… and, by default, workspace
 deletion.
 
@@ -75,23 +76,67 @@ them is a storage operation: see the [migration
 note](placement#how-the-target-namespace-is-resolved).
 :::
 
-## Template metadata on home volumes
+## The template's home volume
 
-A template can stamp labels and annotations on the home PVC via
-`spec.homeVolume`. The driving use case is storage machinery driven by
-PVC labels — e.g. enrolling every home into Longhorn recurring backup
-jobs:
+One block of the template, `spec.homeVolume`, sets where the pod mounts
+the home and the claim new volumes are created from:
 
 ```yaml
 spec:
   homeVolume:
-    labels:
-      recurring-job.longhorn.io/source: enabled
-      recurring-job-group.longhorn.io/backup-daily: enabled
+    mountPath: /home/waas_user        # default: /home/kasm-user on a kasmvnc template, /home/waas_user otherwise
+    volumeClaimTemplate:
+      metadata:                       # labels and annotations only
+        labels:
+          recurring-job.longhorn.io/source: enabled
+      spec:                           # a PersistentVolumeClaim spec
+        storageClassName: longhorn    # absent = the cluster's default class; "" is refused
+        accessModes: [ReadWriteOnce]  # absent = ReadWriteOnce
+        resources:
+          requests:
+            storage: 20Gi             # absent = 10Gi
 ```
 
-Size, class and mount path stay where they were — the top-level
-`homeSize`, `storageClassName` and `homeMountPath`.
+:::note
+Upgrading from 0.7.x? `homeSize`, `storageClassName`, `homeMountPath`
+and `homeVolume.labels` / `.annotations` moved into this block: see
+[Upgrading to 0.8](../installation/upgrade-0.8.md).
+:::
+
+The claim `spec` applies **when a home volume is created**. On
+template updates:
+
+- the **storage class cannot change** once set (unset to set is
+  allowed); leave it unset to use the cluster's default class;
+- the **size can only grow**; growing it **expands the existing home
+  volumes in place** when their storage class allows expansion
+  (`allowVolumeExpansion`), except a volume attached through
+  `spec.homeVolumeName`, which keeps its size. A refused expansion raises
+  a `HomeVolumeExpansionRefused` warning event and the workspace keeps
+  running on its current volume;
+- the other claim fields (`accessModes`, …) apply to new volumes only.
+
+`volumeMode: Block` and an explicit `storageClassName: ""` are refused
+on create and update alike (on a PVC, `""` means "no class", not the
+default class).
+
+Changing `mountPath` only affects pods rolled out afterwards.
+
+### Claim labels and annotations
+
+The driving use case for `volumeClaimTemplate.metadata` is storage
+machinery driven by PVC labels — e.g. enrolling every home into
+Longhorn recurring backup jobs:
+
+```yaml
+spec:
+  homeVolume:
+    volumeClaimTemplate:
+      metadata:
+        labels:
+          recurring-job.longhorn.io/source: enabled
+          recurring-job-group.longhorn.io/backup-daily: enabled
+```
 
 The sync model is deliberately different from the other metadata
 surfaces (namespace metadata is create-only, workload metadata
@@ -126,4 +171,4 @@ Retained volumes count against the policy's aggregate **storage** quota
 exactly as attached ones do (never against `maxWorkspaces` or compute).
 The portal home page shows `used / limit` with a "of which X retained"
 breakdown. A volume adopted at creation counts at its **actual** size,
-not the template's `homeSize`.
+not the template's size.

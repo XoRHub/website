@@ -8,11 +8,12 @@ description: Minimal and advanced YAML for each CRD, ready to adapt.
 
 All examples assume the platform namespace is `waas`. Start minimal;
 every field is documented in the [CRD reference](../reference/crds/).
+Upgrading from 0.7.x? See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
 ## Workspace — minimal
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: Workspace
 metadata:
   name: alice-ubuntu
@@ -28,7 +29,7 @@ Every override must be delegated by the template **and** allowed by
 your policy (`overrides.allowedFields`), or admission denies it:
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: Workspace
 metadata:
   name: alice-dev
@@ -60,7 +61,7 @@ spec:
 ## WorkspaceTemplate — minimal
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspaceTemplate
 metadata:
   name: ubuntu-desktop
@@ -69,8 +70,10 @@ spec:
   displayName: "Ubuntu 24.04 — XFCE Desktop"
   os: linux
   image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.4.2
-  port: 5901
-  homeSize: 10Gi
+  protocols:
+    - name: vnc
+      port: 5901
+      default: true
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 4Gi }
@@ -79,7 +82,7 @@ spec:
 ## WorkspaceTemplate — audio, schedule and overrides
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspaceTemplate
 metadata:
   name: ubuntu-desktop-advanced
@@ -88,11 +91,16 @@ spec:
   displayName: "Ubuntu 24.04 — audio, schedule, overrides"
   os: linux
   image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.4.2
-  homeSize: 20Gi
   homeVolume:
-    labels:                          # stamped on the home PVC, synced in place
-      recurring-job.longhorn.io/source: enabled
-      recurring-job-group.longhorn.io/backup-daily: enabled
+    volumeClaimTemplate:
+      metadata:
+        labels:                      # stamped on the home PVC, synced in place
+          recurring-job.longhorn.io/source: enabled
+          recurring-job-group.longhorn.io/backup-daily: enabled
+      spec:
+        resources:
+          requests:
+            storage: 20Gi
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 4Gi }
@@ -129,7 +137,7 @@ and the exact
 ## WorkspaceTemplate — explicit credentials from a Secret
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspaceTemplate
 metadata:
   name: ubuntu-shared-creds
@@ -138,7 +146,6 @@ spec:
   displayName: "Ubuntu — team credentials"
   os: linux
   image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.4.2
-  homeSize: 10Gi
   protocols:
     - name: vnc
       port: 5901
@@ -156,7 +163,7 @@ sees the values.
 ## WorkspaceImage — catalog entry
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspaceImage
 metadata:
   name: ubuntu-desktop-noble
@@ -176,7 +183,7 @@ spec:
 ## WorkspacePolicy — a team policy
 
 ```yaml
-apiVersion: waas.xorhub.io/v1alpha1
+apiVersion: waas.xorhub.io/v1alpha2
 kind: WorkspacePolicy
 metadata:
   name: data-team

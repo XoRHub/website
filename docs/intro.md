@@ -24,7 +24,7 @@ desktop, accessible from any browser:
 A workspace is a **Kubernetes resource**. You create it with `kubectl
 apply`, ArgoCD or Flux like anything else in the cluster — or from the
 web portal, which goes through the exact same CRDs. Four CRDs (group
-`waas.xorhub.io/v1alpha1`) drive the whole platform:
+`waas.xorhub.io/v1alpha2`) drive the whole platform:
 
 | CRD                                                         | Short name | Role                                                                                                |
 | ----------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |

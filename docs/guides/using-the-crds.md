@@ -7,7 +7,7 @@ description: Create and manage workspaces with kubectl, ArgoCD or Flux.
 # Using the CRDs
 
 Everything the portal does goes through the four
-`waas.xorhub.io/v1alpha1` CRDs — which means everything the portal does,
+`waas.xorhub.io/v1alpha2` CRDs — which means everything the portal does,
 **you can do declaratively**. This page covers the mechanics; see
 [Examples](examples) for ready-to-adapt YAML.
 

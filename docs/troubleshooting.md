@@ -48,8 +48,8 @@ different messages:
   reason-code prefix:
 
   ```
-  [InvalidProtocolParams] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc or kasmvnc
-  [InvalidProtocolParams] protocol kasmvnc is not available on windows templates
+  [InvalidTemplate] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc or kasmvnc
+  [InvalidTemplate] protocol kasmvnc is not available on windows templates
   ```
 
 - **`ssh`** is no longer a value of the CRD schema (`WorkspaceTemplate`
@@ -73,13 +73,9 @@ different messages:
   machines. A waas-workspace-images desktop has no sshd to reach anyway
   ([since 3.0.0](images/index.md#the-contract-with-the-workspace-cr)).
 
-**Upgrading with a template that still declares `ssh`**: an existing
-linux template is only re-validated on its next write, so until then it
-keeps advertising port 2222 (`status.protocols`, the workspace Service)
-and a session on it fails at guacd instead of being refused up front.
-Drop the entry — while it is there, the schema refuses every other
-edit to that template with the message above, before the webhook is
-even asked.
+**A template that still declares `ssh`** is refused with the message
+above, at every apply: drop the entry (see
+[Upgrading to 0.8](installation/upgrade-0.8.md#resources-refused-at-re-apply)).
 The per-workspace `<workload>-ssh` Secrets the operator used to create
 outlive their workspace on **placed** namespaces (they carry no
 ownerReference), and a `DeleteWhenEmpty` namespace holding one is never
