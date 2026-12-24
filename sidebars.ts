@@ -18,6 +18,7 @@ const sidebars: SidebarsConfig = {
         'concepts/workspace-lifecycle',
         'concepts/templates-and-protocols',
         'concepts/governance',
+        'concepts/clipboard',
         'concepts/placement',
         'concepts/volumes',
         'concepts/workspace-deletion',
@@ -32,7 +33,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Administration',
-      items: ['admin/bootstrap-governance', 'admin/daily-operations'],
+      items: ['admin/bootstrap-governance', 'admin/daily-operations', 'admin/observability'],
     },
     {
       type: 'category',
