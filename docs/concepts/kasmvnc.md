@@ -36,7 +36,7 @@ when the user's policy grants it.
 | **Files** | Browse the home directory, download files, upload into `~/Uploads` | `fileTransfer.download` / `fileTransfer.upload` |
 | **Audio** | *Workspace sound* (playback) and *Microphone* toggles | `audio.playback` / `audio.microphone` |
 | **Quality** | Image-quality presets (low, medium, high, lossless), applied live and kept across reconnects | always available |
-| **Clipboard** | Manual exchange panel | `clipboard` |
+| **Clipboard** | Manual exchange panel (see [Clipboard](clipboard.md#kasmvnc)) | `clipboard` |
 
 The policy fields are documented once, in
 [Governance](governance.md#file-transfer-audio-and-watermark).
@@ -164,6 +164,117 @@ its next scale-up.
 policy, read when the session starts.
 :::
 
-Clipboard rules and the KasmVNC configuration (including which keys the
-policy owns) are covered in
+Clipboard rules are covered in [Clipboard](clipboard.md#kasmvnc), the
+KasmVNC configuration in
 [Templates and protocols](templates-and-protocols.md#kasmvnc-configuration).
+
+## Security notes for the admin
+
+### What is enforced, and what is only soft
+
+The platform proxy checks every Files and audio request against the
+connecting user's grant, in front of a container the user cannot
+modify: that is the governed path. Everything applied **inside** the
+desktop container is soft, because the user owns the KasmVNC server
+process there (same container, same uid) and can restart it with
+another configuration or environment:
+
+- **Clipboard DLP.** Denying clipboard in the owner's policy disables
+  copy and paste inside KasmVNC itself, not only in the portal, through
+  keys the operator stamps over the template's `config` (listed in
+  [Clipboard](clipboard.md#kasmvnc)). The other clipboard keys (`size`, `allow_mimetypes`,
+  `delay_between_operations`, `primary_clipboard_enabled`) stay the
+  admin's to set in `config`. It holds against the browser client, not
+  against an occupant who restarts the server with their own file.
+- **Image side services.** The `kasmweb/*` images ship the Kasm
+  platform's closed-source side services and start each one unless its
+  `KASM_SVC_*` toggle is `0`. The platform proxies none of them, so the
+  operator stamps all seven on the desktop container: `KASM_SVC_AUDIO`,
+  `KASM_SVC_AUDIO_INPUT`, `KASM_SVC_UPLOADS`, `KASM_SVC_GAMEPAD`,
+  `KASM_SVC_WEBCAM` and `KASM_SVC_SMARTCARD` to `"0"`, and
+  `KASM_SVC_PRINTER` to `"1"` only when the owner's policy grants
+  `download` (`"0"` otherwise). This is **default-off hardening**: fewer
+  listeners and fewer closed-source binaries running by default. A user
+  can still turn one back on from inside their own session.
+- **Printing and the watermark**, as described above.
+
+### KasmVNC's own `/api`
+
+KasmVNC serves an HTTP API under `/api/…`, and the platform injects the
+session's credentials on every proxied request, so the user's browser
+reaches it.
+
+- **`/api/downloads` and `/Downloads` are blocked** (403) whatever the
+  policy: both serve files out of the session (the kasmweb images link
+  `~/Downloads` under the web root). The path is normalized before
+  matching, so case, dot and slash variants are blocked too. The Files
+  section is the one file route.
+- **Every other endpoint stays open, by choice**, including
+  `get_screenshot` and the user-management ones such as `create_user`. A
+  session is single-user and self-owned: a screenshot only shows users
+  their own desktop, and an extra KasmVNC account changes nothing, since
+  the platform proxy remains the only way in and always injects its own
+  user. Blocking them would defend users against their own session.
+
+This closes the HTTP routes only. A print job travels inside the
+desktop stream, and the screen itself is an egress channel.
+
+### Proxy to the desktop
+
+The `kasmweb/*` images serve KasmVNC over TLS with a self-signed
+certificate, so the platform proxy (wwt) connects to it **without
+verifying the certificate**. The hop is pod-to-pod inside the cluster,
+behind the workspace namespace's
+[NetworkPolicy](placement.md#what-desktops-can-reach-the-waas-default-ingress-policy).
+The hop to the kasmvnc-sidecar is plain HTTP, pod to pod. This is a
+known limitation.
+
+### Session tokens and the reconnect grace
+
+A connection token lives `apiServer.connectionTokenTTL` (5 minutes by
+default, see [Sizing knobs](../installation/configuration.md#sizing-knobs));
+the portal re-sets the session cookie from a fresh token as described
+under [Staying connected](#staying-connected).
+
+While a desktop stream is open, wwt reports it to the api-server every
+10 s; the api-server ends a session whose last report is older than the
+[reconnect grace](#staying-connected). **Known limitation**: if wwt cannot reach the
+api-server for longer than the grace, the session is ended while its
+stream is still live, and the idle sweeper may then pause the workspace
+under the user.
+
+### Audio limits
+
+- At most **4 playback connections** per workspace; one more is refused
+  (429).
+- **One microphone writer** at a time; a second is refused (409).
+- The audio grants are checked when the connection opens. An open
+  stream outlives a policy change until it closes.
+
+### Pod shape
+
+- **`/dev/shm`**: browsers in `kasmweb/*` images outgrow the container
+  runtime's default, so every kasmvnc pod gets a 512Mi in-memory
+  emptyDir (`kasmvnc-shm`) mounted at `/dev/shm`. It counts against the
+  container's memory limit. A template whose `volumes` passthrough
+  already mounts `/dev/shm` keeps its own and gets no second one.
+- **Home**: `/home/kasm-user` by default, as noted at the top; an
+  explicit `homeVolume.mountPath` wins.
+
+### Catalog
+
+The bootstrap `catalogs.kasm` entry (off by default) approves `docker.io/kasmweb` images
+with `tagPolicy: tag`: upstream publishes fixed release tags (`1.19.0`)
+and the published catalog references them by tag. Set
+`tagPolicy: digest`, or pin `@sha256:…` per image, if you want
+immutability. See
+[What the chart bootstraps](../admin/bootstrap-governance.md#the-bootstrap-catalogs--what-approved-means-here).
+
+### Licensing
+
+KasmVNC is GPL-2.0. Running it, commercially included, carries no
+obligation: the GPL restricts distribution, and WaaS neither
+redistributes nor modifies the `kasmweb/*` images. The Kasm Workspaces
+platform is proprietary: **never install a Kasm agent** in these
+images. WaaS needs none (files and audio come from the kasmvnc-sidecar)
+and the agent is what would fall under Kasm's license.
