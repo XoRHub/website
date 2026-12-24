@@ -2,7 +2,7 @@
 
 [![deploy](https://github.com/XoRHub/website/actions/workflows/deploy.yml/badge.svg)](https://github.com/XoRHub/website/actions/workflows/deploy.yml)
 
-End-user documentation for [WaaS](https://github.com/XoRHub/waas)
+The user and admin documentation for [WaaS](https://github.com/XoRHub/waas)
 (Kubernetes-native Workspace-as-a-Service) and
 its workspace images ([waas-workspace-images](https://github.com/XoRHub/waas-workspace-images) and
 [waas-core-images](https://github.com/XoRHub/waas-core-images)). Built with [Docusaurus](https://docusaurus.io),
