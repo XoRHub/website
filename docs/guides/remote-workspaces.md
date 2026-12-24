@@ -56,8 +56,15 @@ non-restrictions:
 
 :::warning Guardrail, not a security boundary
 guacd re-resolves the name when it dials, so DNS rebinding bypasses the
-check. The structural answer is an egress NetworkPolicy on the platform
-pods (guacd/wwt), which does not exist yet.
+check. The structural answer is the chart's
+[guacd NetworkPolicy](../installation/configuration.md#guacd-network-policy),
+on by default: guacd's egress is limited to DNS, the operator-managed
+desktop pods, and remote addresses outside link-local
+(`169.254.0.0/16`, `fe80::/10`) and `apiServer.remoteBlockedCIDRs`. A
+rebound name therefore reaches only what those rules let through:
+RFC1918 stays reachable, and your pod and service CIDRs are only cut
+off if you list them in `remoteBlockedCIDRs`. The policy covers guacd
+alone, and only on a CNI that enforces NetworkPolicy egress.
 :::
 
 ## Wake-on-LAN
@@ -75,6 +82,9 @@ site/VLAN in multi-site setups.
 
 ## Network prerequisite
 
-guacd must be able to **egress** to the target machines — adapt your
-NetworkPolicies if you restrict egress (the example policy shipped with
-waas-workspace-images only covers in-cluster traffic).
+guacd must be able to **egress** to the target machines. The chart's
+[guacd NetworkPolicy](../installation/configuration.md#guacd-network-policy)
+already allows any remote address outside link-local and
+`apiServer.remoteBlockedCIDRs`, on every port, so a target in one of
+those ranges is unreachable by design. If you restrict egress with
+policies of your own, they must let guacd reach the targets too.
