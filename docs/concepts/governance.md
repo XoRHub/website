@@ -137,8 +137,10 @@ Notable properties:
   afterward. Spoofing another owner is denied (`IdentityViolation`).
 - **Identity annotations come from the api-server only.** Through the
   portal, the api-server writes `spec.owner` plus the
-  `waas.xorhub.io/username` and `waas.xorhub.io/groups` annotations,
-  and the webhook takes the owner's identity from them. It accepts them
+  `waas.xorhub.io/username`, `waas.xorhub.io/groups` and
+  `waas.xorhub.io/role` (the creator's platform role) annotations. The
+  webhook takes the owner's identity from username and groups, and
+  admins get full override rights from role. It accepts them
   only from the service accounts listed in the operator's
   `WAAS_TRUSTED_WRITERS` variable, which the chart sets to the
   api-server's service account. Any caller outside

@@ -356,15 +356,39 @@ and that the owner's policy allows the workspace, unless the caller is
 listed in `operator.policyBypass` (default `system:masters`). **Apply
 the Workspaces as a caller listed in `operator.policyBypass`**, for
 example with the admin kubeconfig (`system:masters`). Any other caller
-is refused for a Workspace carrying the `waas.xorhub.io/username` or
-`waas.xorhub.io/groups` annotation, as every Workspace created through
-the portal does, even with the `cluster-admin` ClusterRole (for example
-through an OIDC admin group).
+is refused for a Workspace carrying the `waas.xorhub.io/username`,
+`waas.xorhub.io/groups` or `waas.xorhub.io/role` annotation, as every
+Workspace created through the portal does, even with the
+`cluster-admin` ClusterRole (for example through an OIDC admin group).
 
 Alternatively, you can set `operator.webhook.enabled: false` for the
 duration of the migration and turn it back on afterwards. Prefer fixing
 the resources: with the webhook off, the re-applied objects are stored
 without any of these checks.
+
+## Check the identity annotations of existing Workspaces
+
+The `waas.xorhub.io/username`, `waas.xorhub.io/groups` and
+`waas.xorhub.io/role` annotations are only meant to be written by the
+api-server. The webhook enforces this for `role` too, except for
+callers listed in `operator.policyBypass`. Workspaces that already
+exist, and those re-applied by such a caller during the migration, are
+not checked. GitOps appliers that create Workspaces for other owners
+must be listed in `operator.policyBypass`.
+
+After upgrading, list the Workspaces carrying `role: admin`. The
+annotation records the platform role of the user who created the
+Workspace, who can be an admin creating it for someone else:
+
+```bash
+kubectl get workspaces -A -o jsonpath='{range .items[?(@.metadata.annotations.waas\.xorhub\.io/role=="admin")]}{.metadata.namespace}/{.metadata.name}{"\t"}{.spec.owner}{"\t"}{.metadata.annotations.waas\.xorhub\.io/username}{"\n"}{end}'
+```
+
+An empty `username` annotation means the Workspace was not created
+through the portal, for example by a GitOps applier. Check that each
+such Workspace, and each one whose owner is not a platform user, is one
+you expect. The annotations are immutable: delete and recreate a
+Workspace you do not recognize.
 
 ## If you write templates
 
