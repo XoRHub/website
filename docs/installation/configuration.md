@@ -282,6 +282,8 @@ disable the matching flag — never run both for the same object name.
 
 ## Observability
 
+All off by default:
+
 ```yaml
 metrics:
   enabled: true                    # /metrics on every component (cluster-internal)
@@ -290,6 +292,9 @@ metrics:
 grafana:
   dashboards: { enabled: true }      # bundled dashboards (configmap or operator mode)
 ```
+
+Scrape options, the metrics catalogue and the dashboard modes:
+[Observability](../admin/observability.md).
 
 ## Sizing knobs
 
