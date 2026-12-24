@@ -1,0 +1,525 @@
+---
+sidebar_position: 4
+title: Governance
+description: Catalog and policies — who may create what, and how it is enforced.
+---
+
+# Governance
+
+WaaS governance is admin-defined guardrails around self-service: the
+admin approves **images** (the catalog) and assigns **limits**
+(policies) to IdP users/groups; users deploy freely inside that
+envelope — through the portal or straight at the Kubernetes API, the
+rules are identical.
+
+## The model
+
+```mermaid
+flowchart TB
+    IdP[OIDC IdP<br/>groups claim] --> WSP[WorkspacePolicy<br/><i>who may use how much</i>]
+    WSP -->|images allow-list| WSI[WorkspaceImage<br/><i>what is approved, for whom</i>]
+    WS[Workspace] -->|spec.templateRef| WT[WorkspaceTemplate]
+    WT -->|spec.image, verbatim| WSI
+```
+
+- **[`WorkspaceImage`](../reference/crds/workspaceimage)**: one
+  approved image — exact ref (pin the digest), protocols,
+  architectures, an `enabled` kill-switch, `allowedGroups`, and
+  default/min/max sizing.
+- **[`WorkspacePolicy`](../reference/crds/workspacepolicy)**: priority,
+  subjects (`User`/`Group`), image subset, limits (`maxWorkspaces`,
+  `maxRunningWorkspaces`, `perWorkspace`, `aggregate`), lifecycle
+  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, file transfer,
+  audio, watermark, override rights.
+- A user's **effective images** = enabled catalog ∩ policy `images` ∩
+  image `allowedGroups` match. A template adds its own
+  [`allowedGroups`](#template-groups) on top: a user can deploy a
+  template only if its image is in their effective images **and** the
+  template's groups match. The same functions feed the webhook, the
+  reconciler and the portal — they cannot disagree.
+
+### Template groups {#template-groups}
+
+`WorkspaceTemplate.spec.allowedGroups` restricts a template to IdP
+groups, with the same meaning as the image's `allowedGroups`: one
+matching group suffices; empty or absent means no extra restriction. The
+image and template lists combine with **AND** — the image stays the
+ceiling, a template can only narrow it, never open an image to someone
+the image excludes.
+
+| image `allowedGroups` | template `allowedGroups` | who can deploy |
+| --- | --- | --- |
+| empty | empty | any authenticated user, still subject to a matching policy and its image subset |
+| `[dev]` | empty | `dev` |
+| empty | `[team-a]` | `team-a` |
+| `[dev, ops]` | `[team-a]` | (`dev` or `ops`) AND `team-a` |
+
+- Enforced by the admission webhook and the reconciler, not just hidden
+  in the portal — a `kubectl`-created Workspace is refused too. Denials
+  carry the `ImageNotAllowed` reason.
+- Group names are exact and case-sensitive.
+- A user's groups are stamped on the Workspace when it is created, so a
+  group change affects **new** workspaces only; existing ones keep the
+  groups they were created with, including when they resume. Local
+  accounts hold the groups an admin assigns (user creation or edit); SSO
+  accounts get theirs from the IdP groups claim at each login.
+- Admins see and edit every template; a non-admin does not see the
+  templates they may not deploy (see
+  [Template visibility](#template-visibility-in-the-api)).
+
+## Policy resolution
+
+Among policies whose subjects match the user, the **highest
+`spec.priority` wins and applies as a whole** — no field merging.
+`subjects: []` matches every authenticated user. **No matching policy =
+denial** (fail closed).
+
+Convention: `0` the default fallback, `100–999` group policies, `1000+`
+per-user exceptions, `10000` the admins policy.
+
+Two bootstrap policies can be rendered by the Helm chart:
+
+- `defaultPolicy` (**on** by default): a catch-all at priority 0 with a
+  modest quota — without it, a fresh install would deny everyone.
+- `adminPolicy` (off by default): an explicit all-rights policy for
+  platform admins — the bypass is a visible, auditable CR, not a code
+  path.
+
+The exact rights each one grants (and the catalog entries bootstrapped
+alongside) are detailed in
+[What the chart bootstraps](../admin/bootstrap-governance.md).
+
+Debugging: the admin console (Users page) embeds an
+**effective-policy** view that replays the exact resolution the webhook
+performs — every candidate policy, its match outcome, the winner and
+any tie warnings.
+
+## The admission decision
+
+Every workspace creation or spec change runs the full matrix,
+server-side, in the admission webhook (and again in the reconciler
+before compute is created):
+
+identity → policy match → image in catalog → image enabled → image
+allowed for your groups → template protocols served by the image →
+sizing within image and policy bounds → count and aggregates within
+quota.
+
+Two cases are settled before that chain runs:
+
+- **Template not found**: the Workspace is **admitted with a warning**
+  (GitOps may apply it before its template). It stays `Pending`, and the
+  reconciler runs the full check once the template appears, before any
+  compute is created.
+- **Windows template on a cluster without KubeVirt**: denied
+  (`ProtocolMismatch`) for every caller, including those listed in
+  [`operator.policyBypass`](../installation/configuration.md#policy-bypass):
+  it is a cluster fact, not a policy decision.
+
+Denials read `[ReasonCode] human message with the numbers` — surfaced
+verbatim by kubectl, mapped to HTTP 403 by the API, stored in the
+`Ready` condition, and shown by the portal. Common reason codes:
+`NoPolicyMatches`, `ImageNotInCatalog`, `ImageDisabled`,
+`ImageNotAllowed`, `ProtocolMismatch`, `ResourcesOutOfBounds`,
+`QuotaExceeded`, `IdentityViolation`.
+
+Notable properties:
+
+- **Grandfathering**: an unchanged spec is always re-admitted; running
+  workspaces are never torn down by a policy change (they still count
+  toward quotas). The exception is lifecycle: `maxLifetime` deletes
+  expired workspaces, `idleSuspendAfter` pauses session-less ones.
+- **Pausing is exempt** from override checks — it only frees compute,
+  so a workspace that no longer complies can always be paused; resuming
+  re-runs the full check.
+- **Identity is trusted, not declared**: with kubectl, `spec.owner`
+  must equal your authenticated username, and it is immutable
+  afterward. Spoofing another owner is denied (`IdentityViolation`).
+- **Identity annotations come from the api-server only.** Through the
+  portal, the api-server writes `spec.owner` plus the
+  `waas.xorhub.io/username`, `waas.xorhub.io/groups` and
+  `waas.xorhub.io/role` (the creator's platform role) annotations. The
+  webhook takes the owner's identity from username and groups, and
+  admins get full override rights from role. It accepts them
+  only from the service accounts listed in the operator's
+  `WAAS_TRUSTED_WRITERS` variable, which the chart sets to the
+  api-server's service account. Any caller outside
+  [`operator.policyBypass`](../installation/configuration.md#policy-bypass)
+  (default `system:masters`) setting them is denied `IdentityViolation`, and they are immutable after creation, whoever
+  calls.
+
+## Two workspace quotas: ownership vs concurrency
+
+The policy has two independent per-user counts:
+
+- **`maxWorkspaces` caps ownership** — how many workspaces a user may
+  *have*. Paused workspaces count: their home PVC still holds storage.
+- **`maxRunningWorkspaces` caps compute concurrency** — how many may be
+  *running* at once. Paused workspaces and retained volumes do **not**
+  count: pausing frees a slot, resuming re-acquires one.
+
+The running quota guards the two transitions **into** compute —
+creating a non-paused workspace and resuming a paused one. When the
+slots are full the webhook denies with
+
+```
+[QuotaExceeded] policy "…": running workspace quota reached (2/2); pause a workspace to free a slot
+```
+
+surfaced as usual (kubectl error, HTTP 403, `Ready` condition, portal
+card). A denied resume is working as designed — pause or delete another
+workspace to free the slot.
+
+Because only the *running* state is capped, a workspace can be
+**created paused** (`spec.paused: true` at creation, or the portal's
+"create paused" choice when your slots are full): it exists, owns its
+home volume, counts toward `maxWorkspaces` — but takes no running slot
+until its first resume, which runs the full admission check.
+
+Either field absent means unlimited on that axis. The portal banner
+shows both counters (`used/max` workspaces and running).
+
+## Sidecar and resource limits
+
+`perWorkspace` and the image's `resources.min`/`max` bound the **desktop
+container** alone — what the portal's sizing sliders set. `aggregate` and
+the portal's "used" numbers count the **whole pod**.
+
+On a `kasmvnc` workspace the difference is the
+[`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container: its limits
+count toward `aggregate` and toward the namespace ResourceQuota that an
+`aggregate` cap renders, but **not** toward `perWorkspace` or the image's
+min/max. A desktop sized at the slider's maximum is therefore not denied
+for the sidecar's share. The policy check counts the sidecar even where it is not injected
+(`operator.kasmvncSidecar.enabled: false`, or a template without
+`VNC_PW`), so those numbers stay identical everywhere and err on the safe
+side. The namespace ResourceQuota only sees containers that exist.
+
+A template's own [sidecars and init
+containers](templates-and-protocols.md#sidecars-and-init-containers)
+count the same way: toward `aggregate`, never toward the desktop
+bounds. In the aggregate they weigh what Kubernetes charges the pod:
+`max(desktop + kasmvnc-sidecar + sidecars + restartable init containers,
+largest run-to-completion init container)`. Init containers that run to
+completion run one at a time, so only the largest counts. The sidecars
+cap below weighs the template's containers alone:
+`max(sidecars + restartable init containers, largest run-to-completion
+init container)`.
+
+### Sidecars cap {#sidecars-cap}
+
+`limits.perWorkspace.sidecars` bounds what those template containers
+weigh, whatever the desktop's size:
+
+```yaml
+spec:
+  limits:
+    perWorkspace:
+      cpu: "2" # the desktop container
+      memory: 4Gi
+      sidecars: # the template's own sidecars + init containers
+        cpu: 500m
+        memory: 256Mi
+```
+
+Sidecars at 400m with an 800m init container weigh 800m (denied under a
+500m cap); 400m with a 300m init container weigh 400m (allowed).
+
+- **Absent = no cap**; an unset `cpu` or `memory` leaves that resource
+  uncapped.
+- **Zero is a real cap**: `sidecars: {cpu: "0"}` admits no template
+  whose sidecars or init containers have a cpu limit above 0 (a template
+  without any still passes).
+- The `kasmvnc-sidecar` the operator injects is **not** counted here —
+  it is the platform's, not the template author's (it still counts in
+  `aggregate`).
+- Exceeding it denies the workspace `[ResourcesOutOfBounds]`, for
+  example `policy "p" caps sidecars cpu at 500m per workspace (got 800m)`.
+- **Limits are required under a cap.** When the owner's policy sets an
+  `aggregate` or a `sidecars` cpu or memory cap, every template sidecar
+  and init container must set **both** `resources.limits.cpu` and
+  `.memory` (even when only one is capped), or the workspace is denied
+  `[ResourcesOutOfBounds]`, for example `policy "p" caps aggregate
+  compute but the template's container "c" does not set both cpu and
+  memory limits (…)` (`caps sidecars compute` under a sidecars cap).
+- Unlike the desktop's per-workspace caps, it (like the limits
+  requirement) is only checked on a transition into compute: a workspace
+  created paused is denied at resume.
+
+## Clipboard policy
+
+`spec.clipboard` gates the two directions independently
+(`copyFromWorkspace`, `pasteToWorkspace`; absent = allowed). The grant
+is stamped into the connection token at session start and enforced by
+the proxy on the wire — no policy match means both directions denied
+while the session itself still opens. Templates and connection
+parameters can only restrict further, never widen. On KasmVNC the
+owner's policy is enforced inside the container instead. The full
+chain, what each browser allows and the behavior per protocol:
+[Clipboard](clipboard.md).
+
+## File transfer, audio and watermark
+
+Three more policy fields, all aimed at the experimental KasmVNC
+protocol — the guacd protocols (vnc, rdp, ssh) have no file-transfer
+route and no microphone, and have no watermark.
+
+:::warning Absent does not mean the same thing everywhere
+An absent `clipboard` means **allowed**; an absent `fileTransfer` or
+`audio` means **denied**. Both are wider channels, and denial is the
+behavior before the fields existed.
+:::
+
+- **`fileTransfer`** (`upload`, `download`) gates the portal's Files
+  section independently per direction. Listing needs either direction.
+  On KasmVNC, granting `download` also turns the printer service on
+  (print-to-PDF then download is the same egress class).
+- **`audio`** (`playback`, `microphone`) gates the session's sound per
+  direction: the workspace's sound in the browser, and the browser's
+  microphone into the workspace. It is enforced on **KasmVNC only**: on
+  the guacd protocols nothing applies the decision — `vnc` audio stays
+  `enable-audio` plus the template's `exposeAudioPort`, and `rdp` audio
+  plays unless `disable-audio` is set. A guacd session whose audio is
+  on reports the denial in its capabilities (`unenforcedDenials`), and
+  the session menu warns that the policy denies it but the protocol does
+  not enforce the denial.
+- **`watermark`** is a text rendered over the desktop. `{user}` is
+  replaced by the workspace owner's username and `strftime` directives
+  (such as `%H:%M`) are expanded live. Empty or absent means no
+  watermark. At most **200 characters**; single quotes (`'`), `$` and
+  control characters are refused (the admin API answers 400). It is a
+  soft control, rendered inside the user's own container.
+
+`fileTransfer` and `audio` are read from the connecting user's policy
+when the session starts and fail closed on a resolution error. The
+watermark and printing come instead from the **workspace owner's**
+policy, read by the operator at reconcile (printing follows the owner's
+`download` grant): two users opening the same workspace see the owner's
+watermark. If resolution fails there, there is simply no watermark.
+
+## Template visibility in the API
+
+`GET /api/v1/workspace-templates` is **scoped by policy** for
+non-admins. An admin gets every template. A user gets the templates they may
+deploy — image allowed by their policy (the same computation as
+`GET /api/v1/catalog`) and [template groups](#template-groups) matched
+— plus those their existing workspaces already use. With no applicable
+policy the list is empty.
+
+A template outside that set answers like a missing one: `404` on
+`GET /api/v1/workspace-templates/{name}` and
+`GET /api/v1/workspaces/namespace-preview`, and `400 template "x" does not
+exist` on `POST /api/v1/workspaces`. The portal's creation dialog does not
+offer those templates, and shows "no template available, contact your administrator" when none is
+left.
+
+## Override restriction
+
+`spec.overrides.allowedFields` on the policy bounds template overrides
+for the governed users; the effective allow-list is the **intersection**
+with the template's own list. Absent block = no policy restriction;
+empty list = all overrides forbidden. Platform admins bypass both
+lists; a template's `owner` bypasses the template list only.
+
+:::warning `volumes` and the security contexts are not like the others
+
+Most fields on that list are bounded by their own type — `resources` is
+capped by your limits, `schedule` is a pair of crons. `volumes`,
+`securityContext` and `podSecurityContext` are not: they are
+pod-spec-shaped, and the allow-list gates the field without inspecting
+its content. Granting `volumes` lets a user mount any Secret present in
+the workspace namespace; `securityContext` includes `privileged: true`,
+and `podSecurityContext` includes `runAsUser: 0` and `sysctls`.
+
+Read [what delegating these rights
+grants](../accepted-limitations#before-you-delegate-these-rights-admins)
+before adding any of them to a policy. The bootstrap default policy
+grants none of them; check that your existing policies do not either.
+
+:::
+
+## Everyday admin procedures
+
+**Approve an image**: add a `WorkspaceImage` with the exact ref (Git or
+admin console) → create a `WorkspaceTemplate` using that ref →
+reference it from policies (or leave `images: []` for "whole catalog").
+
+**Change a quota**: edit the `WorkspacePolicy`. Applies to new
+creations/resumes immediately; running workspaces untouched until their
+next spec change.
+
+**Emergency-disable an image**: from the admin console,
+`POST /api/v1/admin/images/{name}/disable` (`/enable` turns it back on),
+or
+
+```sh
+kubectl patch wsi <name> --type=merge -p '{"spec":{"enabled":false}}'
+```
+
+New workspaces are blocked instantly; running ones keep working (pause
+them from the console if the image is actively dangerous).
+
+**GitOps note**: the admin console edits these CRs directly — CRDs are
+the source of truth, Git seeds them. If ArgoCD manages them, a UI edit
+is a manual override that the next sync overwrites; configure
+`selfHeal`/`ignoreDifferences` accordingly.
+
+## Sessions
+
+Signing in — locally or through SSO — sets an **httpOnly session
+cookie** (`waas_session`, `SameSite=Strict`, `Path=/api`). Nothing else: the portal stores no token, in `localStorage` or
+anywhere else, and page scripts cannot read the cookie. There is no
+credential in the browser for a malicious script to steal.
+
+What that means day to day:
+
+- **Reloading the page keeps you signed in.** The cookie survives it; the
+  portal re-reads your profile on load.
+- **Nothing appears in the URL.** After an SSO round-trip you land on the
+  portal with a clean address bar.
+- Sessions last `apiServer.accessTokenTTL` (8 h by default). That bound is
+  a fallback, not the security control — see below.
+- **The cookie is `Secure` only for HTTPS requests**, judged on the
+  first element of the `X-Forwarded-Proto` header (case-insensitive),
+  since the ingress terminates TLS. Make sure your ingress sets it.
+- **A cookie-authenticated request from another origin is refused**
+  (`401 cross-site request rejected`, without signing you out): when
+  the browser sends `Sec-Fetch-Site`, it must be `same-origin`. Sign-in
+  is guarded the same way and answers `403`.
+
+### Changes take effect on the next request, not in 8 hours
+
+Every authenticated request re-checks the account behind the session. So
+these are **immediate**, without waiting for any token to expire:
+
+| Action | Effect |
+|---|---|
+| Deactivate a user | Their next request is refused |
+| Change a user's role | Their session stops; they sign in again with the new role |
+| Reset or change a password | Existing sessions end |
+| Sign out | Every session of that account ends |
+
+**When the target is you, you are signed out on the spot** — not on your
+next click. Changing your own password on the Profile page, demoting
+yourself from the Users page, or deactivating / password-resetting your
+own account through the API, ends the session that made the change: the
+portal returns you to the login page with a notice naming what happened,
+rather than looking signed in until something 401s. Signing you back in
+on the spot would not work either: the new session would be issued in the
+same second as the revocation and be refused by it.
+
+:::warning You cannot strand the platform without an administrator
+
+Demoting or deactivating the **last active administrator** is refused:
+
+```
+the platform must keep at least one active administrator — promote another
+account first
+```
+
+There is no way back from zero admins through the product. The
+`WAAS_ADMIN_PASSWORD` bootstrap only ever seeds an **empty** user table —
+it never re-applies to an existing account, so a redeploy would not
+restore your access. Recovering would mean editing the database by hand.
+
+Promote a second administrator *first*, then demote yourself.
+
+Two cases the rule deliberately leaves alone:
+
+- **Your IdP.** With `adminGroups` configured, removing someone's admin
+  group demotes them at their next login, last admin or not — the
+  directory owns the role. That one *is* recoverable: put the group back
+  and sign in again.
+- **`disableLocalLogin` deployments.** The rule is off entirely, because
+  the break-glass exists there (redeploy without the flag, sign in as the
+  bootstrap admin) and because it would otherwise block the cleanup of a
+  local admin account nobody can sign into any more.
+
+:::
+
+:::warning Signing out is global, not per device
+
+Signing out on one browser ends that account's sessions **everywhere**.
+That is the intended default for a security control — per-device sign-out
+would require the platform to track each session individually, which it
+deliberately does not.
+
+:::
+
+**One residual to know**: a desktop connection already open keeps running
+until it is closed, and so does a live-update stream already open (it
+carries change notifications only; fetching the data goes through a
+re-checked request). Both are authorized once, when they open, so
+revocation gates every *new* connection rather than tearing down a live
+one. Pause or delete the workspace to cut an in-progress session
+immediately.
+
+:::warning The database is on every authenticated request
+
+That re-check is one database read per request, deliberately not
+cached. When PostgreSQL is unreachable, **every authenticated route
+fails**, including those that never use the database otherwise (listing
+or pausing workspaces): the api-server answers **503**, never 401, so a
+database blip does not sign everyone out. Each api-server replica caps
+its pool at **25 connections** with a **30-minute** connection lifetime,
+so a slow database queues requests in the pool instead of exhausting
+connections on the database server.
+
+:::
+
+### Scripts and CI
+
+The cookie is for browsers. Anything else authenticates with the
+`Authorization: Bearer` header, using the token `POST /api/v1/auth/login`
+returns:
+
+```sh
+TOKEN=$(curl -s -X POST https://waas.example.com/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"ci","password":"…"}' | jq -r .data.accessToken)
+
+curl -H "Authorization: Bearer $TOKEN" https://waas.example.com/api/v1/workspaces
+```
+
+The same rules apply to it — deactivate the account and the token stops
+working on the next call. Scripts use the header, not the cookie: the
+cookie is a browser transport.
+
+With [`disableLocalLogin`](../installation/configuration.md#authentication-oidc-sso)
+set, `POST /api/v1/auth/login` answers **404** for every account,
+bootstrap admin included, and `GET /api/v1/auth/providers` returns
+`"local": false`, so the portal shows only the SSO button.
+
+## Policy and catalog API
+
+The admin console drives these endpoints (admin role required):
+`GET /api/v1/admin/images`, `PUT`/`DELETE /api/v1/admin/images/{name}`,
+`POST /api/v1/admin/images/{name}/enable`, `/disable` and `/sync`
+(Sync now), `GET /api/v1/admin/policies`,
+`PUT`/`DELETE /api/v1/admin/policies/{name}`, `GET /api/v1/admin/usage`
+and `GET /api/v1/admin/groups`. Users read
+`GET /api/v1/catalog` and `GET /api/v1/me/quota`.
+
+A policy's `limits.perWorkspace` follows the CR: the flat `cpu`,
+`memory` and `home` keys plus the nested `sidecars: {cpu, memory}`, all
+quantities as strings. In this block only, an **empty string means "no
+cap"** (the policy editor's scaffold renders `cpu: ""`), and a negative
+`sidecars` value is refused with 400. Everywhere else, `aggregate`
+included, an empty quantity is a **400**. `GET /api/v1/me/quota` keeps a
+flat `perWorkspace` map of the desktop caps.
+
+## Audit
+
+The api-server journals workspace events
+(`workspace.created/denied/paused/resumed/deleted`, plus
+`workspace.auto_paused` when the idle sweeper pauses one),
+`catalog.image_*` and `policy.*` events (who, what, when, which policy,
+client IP) in an **append-only** audit table. A session closed because
+its workspace was deleted outside the API is audited
+`session.orphan_ended` (see [Workspace deletion](workspace-deletion.md#sessions)).
+
+The operator emits Kubernetes Events on each Workspace for every
+admission decision and phase transition: `PolicyApplied` (admitted
+under a named policy) or the denial reason code, and
+`MaxLifetimeReached` when the policy's `maxLifetime` deletes it. The
+denial reason and message also land in the `Ready` condition.
