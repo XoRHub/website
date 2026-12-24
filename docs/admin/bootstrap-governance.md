@@ -108,19 +108,13 @@ Three things trigger that sync:
   entry count) and on a `kubectl apply` alike, where entries appear
   within seconds. The discriminant is `spec.catalog` itself: editing
   display fields never refetches, only a **moved source** does;
-- the **periodic pass**, `apiServer.catalogSyncInterval` (default 6 h);
+- the **periodic pass**, `apiServer.catalogSyncInterval` (default 6 h; an
+  invalid or non-positive value is logged as an error and falls back to
+  6 h, so the pass cannot be turned off);
 - the per-image **Sync now** button (`POST
   /api/v1/admin/images/{name}/sync`), the escape hatch when the manifest
   *content* changed under an unchanged source — no automatic trigger can
   see that.
-
-:::caution Setting `catalogSyncInterval` ≤ 0
-It disables **only the ticker** — creation/source-change and manual
-syncs keep working — but nothing then retries a **failed** sync either.
-A transient fetch failure while applying a new image leaves it without
-catalog entries until an admin clicks *Sync now* or the source itself
-moves. Only reasonable where syncs are driven deliberately.
-:::
 
 Implication: combined with the default policy's `images: []`, **any
 authenticated user can run any official XorHub desktop image** on day

@@ -96,6 +96,20 @@ quota) that's fine, just mirror the change in Git.
   re-published under the *same* URL (nothing can observe that), or to
   retry after a failed fetch. See [the sync
   triggers](bootstrap-governance#the-bootstrap-catalogs--what-approved-means-here).
+- **A failed sync keeps the picker as it was**: the discovered entries
+  stay untouched and only `lastSyncError` is set, so a registry outage
+  never empties the picker. Each fetch gives up after 10 s. A **Sync
+  now** that fails answers 502 with the error; the periodic pass retries
+  on its own.
+- **The api-server syncs at startup**, then every
+  `apiServer.catalogSyncInterval` (6h by default; an invalid or
+  non-positive value is logged as an error and falls back to 6h). A
+  catalog read from a ConfigMap or Secret (`spec.catalog.from`) is not
+  watched: a change to its content is picked up at the next pass or by
+  **Sync now**, like a re-published URL.
+- **What the portal makes of the catalog** (icons, the template
+  editor's prefill, visibility): see
+  [The catalog in the portal](../images/index.md#the-catalog-in-the-portal).
 
 ### Policy and quota care
 
@@ -155,7 +169,8 @@ quota) that's fine, just mirror the change in Git.
   volume and remote-workspace events) — append-only, with client IP.
 - **Metrics/dashboards**: turn on `metrics.enabled` plus
   ServiceMonitor/PodMonitor and the bundled Grafana dashboards
-  ([Configuration](../installation/configuration.md#observability)).
+  ([Configuration](../installation/configuration.md#observability));
+  the metrics and scrape options are in [Observability](observability.md).
 - **Events**: every admission decision and phase transition is a
   Kubernetes Event on the Workspace CR — `kubectl describe workspace`
   is always the ground truth.

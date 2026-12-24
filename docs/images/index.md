@@ -163,13 +163,11 @@ catalog now approves the GHCR registry only, so move templates to the
 matching `X.Y.n` ref (or keep an explicit `WorkspaceImage` for the old
 one).
 
-Earlier `docker.io/xorhub` 2.x majors carried an optional xrdp bridge
-and an opt-in sshd on the OS desktops (`WAAS_RDP_ENABLED`, `WAAS_RDP_AUTH_ENABLED`,
-`WAAS_SSH_ENABLED`, `WAAS_SSH_AUTHORIZED_KEYS(_FILE)`,
-`WAAS_TLS_CERT`/`_KEY`). Since 3.0.0 — and in every GHCR image — the daemons, their build args
-and those variables are gone rather than defaulted off: setting them
-does nothing, and a template still declaring `rdp` or `ssh` on one of
-these images is rejected by the platform itself, not by the image —
+The GHCR images have no xrdp or sshd: `WAAS_RDP_ENABLED`,
+`WAAS_RDP_AUTH_ENABLED`, `WAAS_SSH_ENABLED`,
+`WAAS_SSH_AUTHORIZED_KEYS(_FILE)` and `WAAS_TLS_CERT`/`_KEY` do
+nothing, and a template still declaring `rdp` or `ssh` on one of these
+images is rejected by the platform itself, not by the image —
 see [Troubleshooting](../troubleshooting.md#template-denied-rdp-on-a-linux-template-or-ssh-anywhere-in-cluster).
 :::
 
@@ -216,5 +214,71 @@ targets, `n` the image's own patch — and **immutable**; the catalog
 references them by tag. Moving tags exist too (`X.Y`, `latest`,
 `edge` for the latest green `main`). Releases are cosign-signed
 (keyless) with a CycloneDX SBOM attested to the digest.
+
+## The catalog in the portal
+
+A registry-wide `WorkspaceImage` with a `spec.catalog` source gets the
+published catalog synced into the portal, so pickers show cards with
+names, icons and descriptions instead of raw references. This metadata
+is cosmetic: approval and policy checks never read it, and a sync can
+never block or delay a workspace. The triggers (creation, source
+change, periodic pass, **Sync now**) are described in
+[What the chart bootstraps](../admin/bootstrap-governance.md#the-bootstrap-catalogs--what-approved-means-here),
+and what happens when a sync fails in
+[Catalog care](../admin/daily-operations.md#catalog-care).
+
+**Visibility** is inherited: a user sees the discovered entries of the
+`WorkspaceImage` entries their policy allows (images and
+`allowedGroups`), through the same check as workspace creation. There
+is no second filter to configure.
+
+### Icons {#icons}
+
+A catalog entry's `icon`, like a template's
+[`spec.logo`](../concepts/templates-and-protocols.md#logo), takes one of
+three forms:
+
+- **An absolute `https://` URL**, used as is. There is no host
+  allow-list; plain `http://` is refused.
+- **`file:<path>`**, a file served by the portal itself:
+  `file:custom/longhorn.svg` loads `/custom/longhorn.svg`. Mount the
+  file into the frontend's nginx container under
+  `/usr/share/nginx/html/<path>`, or bake it into a custom frontend
+  image (`FROM` the published one, then `COPY`). A path starting with
+  `/`, containing `..`, a scheme or a backslash is refused.
+- **A [dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
+  slug** (`firefox`), loaded live from its CDN. A slug must match
+  `^[a-z0-9][a-z0-9-]*$`; anything else is never fetched.
+
+An absent or invalid reference, or an icon that fails to load (unknown
+slug, offline), shows the OS icon instead.
+
+:::note Privacy
+With a slug or an `https://` URL, every user's browser contacts a third
+party when it renders the icon: `cdn.jsdelivr.net`, or the URL's host.
+`file:` never leaves the portal's origin.
+:::
+
+### What the template editor fills in
+
+When an admin picks an image from the catalog in the template editor:
+
+- **Architecture.** An image published for exactly **one**
+  architecture stamps `kubernetes.io/arch: <arch>` into the workload's
+  `nodeSelector` (and opens the Workload section to show it). A
+  multi-arch or unknown pick removes a stale `kubernetes.io/arch`
+  instead. No other key is touched, and YAML that does not parse is
+  left alone.
+- **Name and description.** The entry's display name and description
+  fill the template's fields **only while they are empty**, each field
+  on its own: nothing the admin typed is overwritten.
+- **Recommendations** are never applied on selection: see
+  [How the template form consumes your `recommended` block](build-your-own.md#how-the-template-form-consumes-your-recommended-block).
+
+The `profile` badge (`hardened` / `normal`) only appears in this admin
+picker. The user's creation dialog lists templates, not catalog
+entries, and borrows only the entry's icon: a template's workload may
+have drifted from the catalog's recommendation, so the badge would
+claim a hardening the template may not have.
 
 The interesting part is building your own → next page.
