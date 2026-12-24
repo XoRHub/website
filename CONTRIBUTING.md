@@ -1,9 +1,13 @@
 # Contributing
 
 This repo is the documentation site for WaaS and its workspace images. Content
-lives in `docs/` (Markdown/MDX, Docusaurus). The source of truth for
-*facts* is always the `waas` / `waas-workspace-images` / `waas-core-images` repos — when their docs
-change, this site follows.
+lives in `docs/` (Markdown/MDX, Docusaurus). This site is the single
+source of user and admin documentation. The `waas` /
+`waas-workspace-images` / `waas-core-images` repos are authoritative
+only for the code, the ADRs, the generated chart README
+(`helm/waas/README.md`) and the image repos' own README/CONTRACT/HARDENING:
+every fact written here is checked against them, and a behavior change
+there is documented here.
 
 ## Local setup
 

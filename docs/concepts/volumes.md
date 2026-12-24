@@ -24,8 +24,18 @@ persist with the rest of the home (see
 
 The PVC is the source of truth — no separate database of volumes. A
 **retained volume** is a WaaS-managed home PVC whose workspace no
-longer exists, identified by its labels (owner, `retained=true`,
-provenance annotations).
+longer exists, identified by its labels and annotations:
+
+| Key | Role |
+|---|---|
+| label `app.kubernetes.io/managed-by: waas-operator` | platform-managed object |
+| label `waas.xorhub.io/owner: <user id>` | owner (quota key) |
+| label `waas.xorhub.io/retained: "true"` | detached from a deleted workspace |
+| annotation `waas.xorhub.io/origin-workspace` | display name of the workspace it came from |
+| annotation `waas.xorhub.io/retained-at` | detachment date (RFC 3339) |
+
+The per-workspace labels (`waas.xorhub.io/workspace`,
+`waas.xorhub.io/workspace-namespace`) are removed on detachment.
 
 ```
 creation ──► home PVC "<workload>-home"
@@ -69,11 +79,13 @@ namespace. The operator then re-labels the volume as live.
 
 :::caution After a placement-pattern change
 "Same target namespace" is a hard constraint — a PVC is only attachable
-where it lives. Volumes retained under a previous pattern (e.g. the
-shared `waas-workspaces`, the built-in default before chart 0.3.0) do
-**not** appear when the new workspace resolves to `waas-<user>`. Moving
-them is a storage operation: see the [migration
-note](placement#how-the-target-namespace-is-resolved).
+where it lives. Volumes retained under a previous
+[pattern](placement#how-the-target-namespace-is-resolved) (a shared
+`waas-workspaces`, for instance) do **not** appear when the new
+workspace resolves to another namespace, such as `waas-<user>`. Moving
+them is a storage operation outside the platform's scope: use the usual
+tooling (VolumeSnapshot, or a backup/restore round-trip with Longhorn,
+Velero or equivalent).
 :::
 
 ## The template's home volume
@@ -109,18 +121,76 @@ template updates:
 - the **storage class cannot change** once set (unset to set is
   allowed); leave it unset to use the cluster's default class;
 - the **size can only grow**; growing it **expands the existing home
-  volumes in place** when their storage class allows expansion
-  (`allowVolumeExpansion`), except a volume attached through
-  `spec.homeVolumeName`, which keeps its size. A refused expansion raises
-  a `HomeVolumeExpansionRefused` warning event and the workspace keeps
-  running on its current volume;
+  volumes in place** (see [below](#expanding-existing-volumes));
 - the other claim fields (`accessModes`, …) apply to new volumes only.
+
+These two refusals apply on **update only**: a new template may declare
+any class and size. To change the class or shrink the size, create
+another template.
 
 `volumeMode: Block` and an explicit `storageClassName: ""` are refused
 on create and update alike (on a PVC, `""` means "no class", not the
 default class).
 
+WaaS does not vet `volumeName`, `selector`, `dataSource` or
+`dataSourceRef`: they reach Kubernetes as written, and which volume or
+snapshot a claim may bind or clone is the cluster's to control (RBAC on
+templates, storage classes, admission policies). A template that pins
+`volumeName` can only ever provision one workspace.
+
 Changing `mountPath` only affects pods rolled out afterwards.
+
+### Expanding existing volumes
+
+When the template's size (absent counts as 10Gi) is larger than what an
+existing home PVC requests, the operator raises that PVC's storage
+request at the next reconcile of its workspace, running or paused.
+Nothing else in the claim is touched, and a volume is never shrunk.
+
+- **Which volumes.** The volume a workspace was provisioned with,
+  including one it took over by name (a kept volume re-attached to a
+  re-created workspace grows to the template's size). **Not expanded**:
+  a volume attached through `spec.homeVolumeName`, which keeps the size
+  it was adopted with; a claim not `Bound` yet (expanded once bound); a
+  retained volume no workspace holds.
+- **Refusals.** The API server must accept the change: the storage
+  class needs `allowVolumeExpansion: true`, and a namespace
+  ResourceQuota, a LimitRange or missing RBAC can refuse it too. A
+  refusal becomes a `HomeVolumeExpansionRefused` Warning event with the
+  API server's reason, and the workspace keeps running on its current
+  volume.
+- **Retries.** The request is retried at the next reconcile of the
+  workspace, not on a timer, and PVCs and storage classes are not
+  watched: after fixing the cause, nothing happens until something
+  triggers a reconcile (a pod change, an edit of the workspace or its
+  template, a pause and resume, an operator restart).
+- **Completion.** The resize itself is the storage driver's. A
+  `HomeVolumeExpanded` event records the request (old and new size),
+  not its completion: follow the PVC's `status.capacity` and conditions.
+  Depending on the driver, the filesystem only grows while the volume
+  is mounted, so a paused workspace may see the new size at its next
+  start.
+- **Fleet cost.** Growing a template's size grows every one of its
+  workspaces' volumes, with no quota re-check: an owner pushed past
+  their aggregate storage cap really holds that storage, and is refused
+  new workspaces.
+
+### REST API and portal
+
+`/api/v1/workspace-templates` carries the same block under the same
+names. Two differences from the CR, in both directions: an empty
+storage class is treated as unset, and an empty block as absent. The
+API therefore stores a `""` class it receives as no class, and serves a
+CR holding `""` without the field, so saving such a template from the
+portal drops the `""`. New claims then use the cluster's default class,
+and a template that relied on a static `selector` pool sees its new PVCs
+stay `Pending`.
+
+The template editor has controls for the size, the storage class, the
+mount path and the claim's labels and annotations. The other claim
+fields (`accessModes`, `volumeName`, `selector`, `dataSource`, …) have
+none: set them with `kubectl`, GitOps or the API. The editor sends the
+block back whole, so they survive a portal edit.
 
 ### Claim labels and annotations
 
@@ -150,9 +220,9 @@ Removals propagate too. The operator records the keys it stamped in a
 ledger annotation on the PVC (`waas.xorhub.io/template-meta`); a key
 dropped from the template is removed at the next reconcile, while keys
 an admin set on the PVC by hand are never in the ledger and never
-touched. The usual reserved-domain denylist applies (`kubernetes.io`,
-`xorhub.io`, `argoproj.io`, service-mesh injectors, … — `longhorn.io`
-is deliberately allowed) and operator-owned labels always win.
+touched. The usual [reserved-domain denylist](placement.md#reserved-metadata-domains)
+applies (`longhorn.io` is deliberately allowed) and operator-owned
+labels always win.
 
 Retained volumes keep their metadata and ledger — a detached volume
 still holds the user's data, exactly the one worth keeping in the
@@ -171,4 +241,18 @@ Retained volumes count against the policy's aggregate **storage** quota
 exactly as attached ones do (never against `maxWorkspaces` or compute).
 The portal home page shows `used / limit` with a "of which X retained"
 breakdown. A volume adopted at creation counts at its **actual** size,
-not the template's size.
+not the template's size. A workspace's own volume counts at the
+template's size, the size it is expanded to: while an expansion is
+refused, the volume is smaller than what is counted, never larger.
+
+## REST API
+
+- `DELETE /api/v1/workspaces/{id}?keepVolume=true|false`: absent means
+  `true`, the volume is kept.
+- `POST /api/v1/workspaces` accepts `homeVolumeName` to start from a
+  retained volume.
+- `GET /api/v1/volumes` and `DELETE /api/v1/volumes/{namespace}/{name}`:
+  the caller's own retained volumes.
+- `GET /api/v1/admin/volumes` and
+  `DELETE /api/v1/admin/volumes/{namespace}/{name}`: every retained
+  volume, for admins; deletion is audited.

@@ -33,6 +33,7 @@ may:
 | Workspaces running at once (`maxRunningWorkspaces`) | **unlimited** — the chart default is `null`, and null limits are omitted from the rendered policy |
 | Per-workspace caps | 1 CPU, 1 Gi memory, 5 Gi home volume |
 | Aggregate caps (all their workspaces + retained volumes) | 2 CPU, 3 Gi memory, 15 Gi storage |
+| Pre-selected sizing (`limits.defaults`) | 500m CPU, 512 Mi memory — what the portal's creation sliders start at; display-only, never enforced, and an image's own `resources.default` takes precedence |
 | Images | the **whole enabled catalog** (`images: []`) — i.e. every `ghcr.io/xorhub/waas-workspace-images` image, see below |
 | Idle suspend | paused after **2 h** without a session (compute freed, home kept) |
 | Max lifetime | deleted after **336 h / 14 days** — **home volume included** (TTL contract) |
@@ -107,19 +108,13 @@ Three things trigger that sync:
   entry count) and on a `kubectl apply` alike, where entries appear
   within seconds. The discriminant is `spec.catalog` itself: editing
   display fields never refetches, only a **moved source** does;
-- the **periodic pass**, `apiServer.catalogSyncInterval` (default 6 h);
+- the **periodic pass**, `apiServer.catalogSyncInterval` (default 6 h; an
+  invalid or non-positive value is logged as an error and falls back to
+  6 h, so the pass cannot be turned off);
 - the per-image **Sync now** button (`POST
   /api/v1/admin/images/{name}/sync`), the escape hatch when the manifest
   *content* changed under an unchanged source — no automatic trigger can
   see that.
-
-:::caution Setting `catalogSyncInterval` ≤ 0
-It disables **only the ticker** — creation/source-change and manual
-syncs keep working — but nothing then retries a **failed** sync either.
-A transient fetch failure while applying a new image leaves it without
-catalog entries until an admin clicks *Sync now* or the source itself
-moves. Only reasonable where syncs are driven deliberately.
-:::
 
 Implication: combined with the default policy's `images: []`, **any
 authenticated user can run any official XorHub desktop image** on day

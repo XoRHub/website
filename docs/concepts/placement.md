@@ -30,7 +30,7 @@ default-deny NetworkPolicy — and because it matches the `waas-<user>`
 prefix the webhook already treats as the owner's territory. A **shared**
 namespace remains perfectly legitimate, but it is an explicit admin
 choice (a literal pattern on a template or in
-`workspaces.defaultNamespacePattern`), no longer what you get by
+`workspaces.defaultNamespacePattern`), never what you get by
 default.
 
 Patterns accept these placeholders — each value is sanitized (NFKD,
@@ -44,6 +44,11 @@ distinct values can never silently merge:
 | `{templateName}` | template `metadata.name` |
 | `{os}` | template `spec.os` (`linux`/`windows`) |
 
+An unknown placeholder is refused, never resolved to an empty string:
+by the template webhook, by the API (400), and at startup for
+`workspaces.defaultNamespacePattern`. A value that sanitizes to nothing
+(an empty `{workspace}`, for instance) becomes `x`.
+
 :::info Frozen at creation
 The resolved value is written into `spec.targetNamespace` at creation
 and **immutable** afterward. Changing the pattern only affects **new**
@@ -51,27 +56,6 @@ workspaces — existing ones keep their namespace, by design. Moving a
 workspace means recreating it.
 :::
 
-:::warning Default changed in chart 0.3.0
-
-The built-in default moved from the shared `waas-workspaces` to the
-per-user `waas-{user}`. Existing workspaces are untouched (their
-`spec.targetNamespace` is frozen); only **new** ones land per-user. To
-keep the previous behavior, declare it explicitly:
-
-```yaml
-workspaces:
-  defaultNamespacePattern: "waas-workspaces"
-```
-
-**Retained home volumes do not follow.** A PVC is namespaced and only
-attachable in the namespace it was left in, so homes retained in the old
-shared namespace no longer appear when creating a workspace that now
-resolves to `waas-<user>`. Moving that data is a storage operation,
-outside the platform's scope: use the usual tooling (VolumeSnapshot, or
-a backup/restore round-trip with Longhorn, Velero or equivalent).
-Keeping the shared pattern, as above, avoids the question entirely.
-
-:::
 
 The portal shows the resolved namespace at creation time, and the
 template editor lists the valid placeholders.
@@ -193,22 +177,36 @@ gain.
 
 ## What the operator bootstraps in a new namespace
 
-Created on first workload if missing — never modified afterward (your
-admin edits are not overwritten):
+The namespace is created on first workload if missing. The namespace
+itself, its labels, annotations and Pod Security levels are never
+modified afterward (except a missing cleanup-policy label, back-filled
+on namespaces the operator created), so your admin edits are not
+overwritten; the quota and
+the network policy below are kept in sync on every reconcile:
 
 - **Labels**: `app.kubernetes.io/managed-by=waas-operator`, the owner
   label (personal namespaces only — the nominal case under the per-user
-  default), and Pod Security labels (`enforce=baseline`,
-  `warn=restricted`) — plus the template's
-  `placement.namespaceLabels/Annotations` (a server-side denylist
-  filters reserved domains: `kubernetes.io`, `xorhub.io`,
-  `argoproj.io`, service-mesh injectors, …).
+  default), and the [Pod Security levels](#pod-security) (by default
+  `enforce=baseline`, `warn=restricted`) — plus the template's
+  `placement.namespaceLabels/Annotations`, filtered by the
+  [reserved-domain denylist](#reserved-metadata-domains).
 - A **`waas-quota` ResourceQuota** derived from the owner's policy
   aggregate caps, personal namespaces only (defense in depth — the
-  webhook remains the primary enforcement).
+  webhook remains the primary enforcement). It follows the policy on
+  every reconcile, in both directions: a policy edit raises or lowers
+  it, and it is removed when the policy drops its aggregate caps. A
+  hand-edited quota carrying the `managed-by` label is reverted at the
+  next reconcile; to take the quota over (admin, GitOps), remove its
+  `app.kubernetes.io/managed-by=waas-operator` label and the operator
+  leaves it alone. When several workspaces of one owner share the
+  namespace, the oldest one drives the quota. Nothing changes while the
+  owner's policy cannot be resolved. Lowering it below current usage is
+  applied anyway, with a `NamespaceQuotaBelowUsage` Warning event:
+  Kubernetes keeps the running pods and refuses new ones until usage
+  drops.
 - A **`waas-default-ingress` NetworkPolicy**, ingress *and* egress
-  (see below). It is the one bootstrap object the operator **reconciles**
-  — drift on it is healed.
+  (see below). Like the quota, it is reconciled — drift on it is healed,
+  unless it lost its `managed-by` label (then it is yours).
 - **No user RBAC**, and no ServiceAccount token mounted in the desktop
   pod: users never talk to the Kubernetes API directly — everything goes
   through the portal or your GitOps pipeline.
@@ -219,7 +217,7 @@ are **create-only** (above), workload metadata converges **by
 rollout**, and home-PVC metadata (`spec.homeVolume`) is **synced in
 place** with removal tracking — see [Volumes](volumes).
 
-Shared namespaces — now the opt-in exception: a literal pattern like
+Shared namespaces — the opt-in exception: a literal pattern like
 `waas-workspaces`, or `{os}`/`{templateName}` — get **neither** an
 ownership label **nor** an auto ResourceQuota, since they host several
 owners and a shared quota would cap the whole team at one person's
@@ -230,7 +228,7 @@ For non-admins, a namespace **deviating** from the server-resolved
 default must either be an existing namespace labeled with their
 ownership, or match the `waas-<user>` prefix recomputed from the trusted
 identity — and in that second case only while the namespace is free or
-already theirs. Since `waas-{user}` is now the default, a name inside
+already theirs. Under the `waas-{user}` default, a name inside
 someone's prefix territory (`waas-alice-lab` for `alice`) may well be
 the personal namespace of the user `alice-lab`, quota and retained
 volumes included: the prefix is a name rule, not proof of ownership, so
@@ -240,12 +238,13 @@ namespace) are refused for everyone.
 
 ### What desktops can reach: the `waas-default-ingress` policy
 
-Despite its (historical, kept to avoid orphaning policies already
-stamped on existing namespaces) name, it shapes both directions:
+Despite its name, it shapes both directions:
 
 - **Ingress**: denied except from the CR namespace and the release
   namespace — that's where guacd/wwt run, and they need to reach the
-  desktops.
+  desktops — and only on the TCP ports the workspace Services of the
+  namespace expose (protocol ports, the PulseAudio port when a template
+  exposes it, the kasmvnc sidecar port).
 - **Egress**: **default-deny** as well. DNS (53 UDP+TCP, any
   destination) is always allowed — a desktop that cannot resolve is a
   broken desktop — then the public internet minus
@@ -269,18 +268,87 @@ defaults" — override entries, never reset the key.
 
 Desktops needing an internal service (a package mirror, a private Git)
 get it through `extraAllowedCIDRs`, which wins over the blocked ranges.
-`operator.desktopEgress.enabled: false` falls back to the historical
+`operator.desktopEgress.enabled: false` renders an
 ingress-only policy — the escape hatch for CNIs that do not enforce
 egress rules.
 
-### Pod Security: why `baseline`, and how to raise it
+### Pod Security levels {#pod-security}
 
-`enforce=baseline` is **not** a statement that desktops need baseline.
-Measured against the published catalog, the images start and serve
-normally under `restricted` given `allowPrivilegeEscalation: false`,
-`capabilities.drop: [ALL]` and `seccompProfile: RuntimeDefault`.
+The Pod Security Admission levels (`pod-security.kubernetes.io/<mode>`)
+stamped on a namespace the operator **creates** resolve per mode
+(`enforce`, `warn`, `audit`), first set wins:
 
-The level is `baseline` because **choosing it is the cluster
+1. the template's `spec.placement.podSecurity.{enforce,warn,audit}`
+   (`privileged`, `baseline` or `restricted`, each optional);
+2. the platform default, Helm `operator.podSecurity.{enforce,warn,audit}`
+   (see [Configuration](../installation/configuration.md#pod-security));
+   an unknown level makes the operator refuse to start;
+3. the built-in: `enforce=baseline`, `warn=restricted`, no `audit` label.
+
+```yaml
+spec:
+  placement:
+    namespace: waas-priv-{user} # its own namespaces, see below
+    podSecurity:
+      enforce: restricted
+```
+
+- **Create-only.** The levels shape namespaces created from then on.
+  Changing a template or the Helm defaults never relabels an existing
+  namespace — align it by hand, the operator never reverts you:
+
+  ```sh
+  kubectl label ns <workspace-namespace> \
+    pod-security.kubernetes.io/enforce=restricted --overwrite
+  ```
+
+- **`placement.podSecurity` is the only door.** The labels cannot be
+  set through `placement.namespaceLabels`: every `*.kubernetes.io` key
+  is reserved there, `pod-security.kubernetes.io/*` included.
+- **Shared namespaces keep their first creator's levels.** Templates
+  whose pattern resolves to the same namespace (two templates on the
+  default `waas-{user}`, for instance) share it, and the namespace keeps
+  the levels of whichever template created it. Give templates with
+  different levels distinct `placement.namespace` patterns, such as
+  `waas-priv-{user}`. The template webhook (shown by `kubectl apply`)
+  and the portal's template editor (after the save) **warn, without
+  refusing**, when a template with an explicit `enforce` shares its
+  pattern with another template whose explicit `enforce` differs; a
+  template that sets no `enforce` is not compared.
+
+#### The fail-closed check
+
+When a template sets `podSecurity.enforce` **explicitly**, the operator
+reads the existing target namespace before creating a workspace's
+compute. Unless its `pod-security.kubernetes.io/enforce` label is
+exactly that level, the workspace goes **`Failed`** with reason
+`NamespacePodSecurityMismatch` and a Warning event of the same reason,
+naming the fix:
+
+```
+namespace "waas-alice" has enforce=baseline, template "prod" requires
+restricted; relabel the namespace (pod-security.kubernetes.io/enforce=restricted),
+or recreate the workspace once the template has its own placement.namespace pattern
+```
+
+Looser would silently weaken the template, stricter would get its pods
+refused; a namespace without the label (typically admin-created) counts
+as a mismatch.
+
+- It **recovers on its own**: the check retries on a slow loop, so
+  relabelling the namespace unblocks the workspace. Changing the
+  template's `placement.namespace` does not — the target namespace is
+  [frozen at creation](#how-the-target-namespace-is-resolved), so delete
+  and recreate the failed workspace.
+- It only gates **workspaces without compute** (paused ones included): a
+  workspace whose pods already exist is never failed by it.
+- Templates **without** an explicit `enforce` are not checked.
+- `warn` and `audit` are only compared when `enforce` is explicit too;
+  a mismatch there only raises a Warning event, the workspace proceeds.
+
+#### Why `baseline` by default, and raising it
+
+The default is `baseline` because **choosing the level is the cluster
 administrator's call, not the platform's** — the same reason the desktop
 container ships no `securityContext` of its own. A hardened cluster
 usually fills that field with a cluster-wide mutation policy (Kyverno,
@@ -289,20 +357,23 @@ written *add-if-absent*: a pre-filled field would silently take desktop
 pods out of your policy. `warn=restricted` is the canary — the cluster
 tells you what raising `enforce` would cost, without breaking a session.
 
-To raise it:
+**`restricted` prerequisite**: every container must run as non-root
+(`runAsNonRoot: true`, pod or container level) and carry
+`allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]` and
+`seccompProfile: RuntimeDefault`. WaaS leaves the desktop's
+`securityContext` empty on purpose, so supply them with a template
+`workload.securityContext`/`podSecurityContext` (and on each template
+sidecar and init container) or a cluster mutation policy, otherwise the
+pods are refused and the workspace
+[stays `Provisioning`](../troubleshooting.md#workspace-stuck-in-provisioning).
 
-```sh
-kubectl label ns <workspace-namespace> \
-  pod-security.kubernetes.io/enforce=restricted --overwrite
-```
-
-The bootstrap is create-only, so the operator never reverts your label.
-Pair it with a template `workload.securityContext` (or a mutation
-policy) supplying the three controls above, otherwise the namespace
-refuses its own pods. The label cannot be set through
-`placement.namespaceLabels` — every `*.kubernetes.io` key is denied
-there, so a template author, who is not necessarily a platform admin,
-can never lower a namespace to `privileged`.
+:::warning Template write access includes `privileged`
+`podSecurity` is an enumerated field, so a `privileged` level is
+explicit and visible in review — but anyone who can write templates can
+request it for the namespaces their templates create. The portal only
+lets admins write templates; grant Kubernetes write access to
+`WorkspaceTemplate` accordingly.
+:::
 
 ## Namespace cleanup
 
@@ -329,7 +400,33 @@ The api-server computes a workload name from the display name
 (sanitized, collision-suffixed per namespace) and freezes it:
 Deployment/Service = `<workloadName>`, home PVC =
 `<workloadName>-home`. Renaming a workspace's display name never
-renames the compute.
+renames the compute. The workspace webhook refuses two workspaces with
+the same workload name in one target namespace.
+
+A Workspace with an empty `spec.targetNamespace` and
+`spec.workloadName` (one applied with `kubectl` without them) keeps the
+legacy placement: its workload lives next to the CR, named
+`ws-<CR name>`. Those legacy names count in the collision check too.
+
+## Reserved metadata domains {#reserved-metadata-domains}
+
+Every custom label or annotation a template or workspace sets
+(`placement.namespaceLabels/Annotations`, the workload's
+`labels/annotations`, `homeVolume.volumeClaimTemplate.metadata`, the
+`metadata` override) is checked against the same denylist, at admission
+and again at reconcile. A key is refused when its domain is, or is a
+subdomain of:
+
+- `kubernetes.io` (so `pod-security.kubernetes.io`, `kubectl.kubernetes.io`…)
+- `k8s.io`
+- `xorhub.io` (the platform's own labels)
+- `argoproj.io`
+- `istio.io`, `linkerd.io`, `vault.hashicorp.com` (injectors)
+- `cilium.io`
+- `openshift.io`
+
+Keys without a domain are allowed. The operator's own labels are
+applied after the merge, so they always win.
 
 ## One pitfall to know about
 

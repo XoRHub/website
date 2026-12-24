@@ -39,6 +39,7 @@ The pages in this section cover each mechanism in depth:
 | [Workspace lifecycle](workspace-lifecycle.md) | Phases, conditions, pause/resume, scheduled uptime/downtime |
 | [Templates and protocols](templates-and-protocols.md) | Workload kinds, VNC/KasmVNC on Linux (RDP reserved for the future Windows VMs), credentials, user overrides |
 | [Governance](governance.md) | Catalog + policies: who may create what, enforcement, audit |
+| [Clipboard](clipboard.md) | How the clipboard grant is resolved and enforced per protocol, what each browser allows |
 | [Placement](placement.md) | Which namespace workloads land in, naming, quotas per namespace |
 | [Volumes](volumes.md) | Home volume retention, reuse and quotas |
 | [Workspace deletion](workspace-deletion.md) | What gets destroyed, what survives, how to unblock a stuck teardown |

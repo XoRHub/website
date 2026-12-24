@@ -105,7 +105,10 @@ its own `secretRef`.
 **`securityContext`** covers the whole struct, `privileged: true`
 included. **`podSecurityContext`** is the pod-level twin — `runAsUser: 0`,
 `fsGroup`, `supplementalGroups`, `sysctls`. Only the namespace's Pod
-Security Admission level stops either.
+Security Admission level stops either — the level the namespace
+carries: by default the one it was created with (the creating
+template's [`placement.podSecurity`](concepts/placement.md#pod-security),
+else the platform default, `baseline` unless configured).
 
 :::
 

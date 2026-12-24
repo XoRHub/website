@@ -236,6 +236,11 @@ The env part of the prefill is **protocol-aware**:
   and supersedes the operator's own credential injection.
 - `env[].requires` stays purely descriptive server-side: it shapes the
   offer, it is never validated or enforced.
+- `recommended.volumes` only describes a plain `emptyDir` mounted at a
+  fixed path (`name`, `mountPath`, `readOnly`), the `/tmp` that a
+  read-only root filesystem needs. ConfigMap- or Secret-backed mounts
+  are never suggested: they stay the admin's call in the template's
+  `workload.volumes` / `volumeMounts`.
 
 Notes:
 
@@ -246,7 +251,8 @@ Notes:
 - The optional `icon:` is a
   [dashboard-icons](https://github.com/homarr-labs/dashboard-icons)
   slug; verify `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/<slug>.svg`
-  answers 200 — an invalid slug fails silently (generic OS icon).
+  answers 200 — an invalid slug fails silently (generic OS icon). The
+  other accepted forms are listed in [Icons](index.md#icons).
 
 ## Hardening expectations for contributions
 

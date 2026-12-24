@@ -8,9 +8,11 @@ for end users. Published to GitHub Pages at `https://xorhub.github.io/website/`.
 
 ## Ground rules
 
-- **Facts come from the source repos.** This site paraphrases
-  `waas/docs/*.md`, `waas/helm/waas/README.md` and the waas-workspace-images /
-  waas-core-images README/CONTRACT/HARDENING — never invent behavior; when in doubt,
+- **This site is the source for user and admin documentation.** The
+  waas and image repos are authoritative only for the code, the ADRs
+  (`waas/docs/adr/`), the generated chart README (`waas/helm/waas/README.md`)
+  and the image repos' own README/CONTRACT/HARDENING. Every fact written
+  here is checked against them — never invent behavior; when in doubt,
   read the source repo (often available as sibling checkouts `../waas`
   `../waas-workspace-images`, `../waas-core-images`). Never modify those repos from here.
 - **Audience is the end user** (platform admin or workspace user) —
