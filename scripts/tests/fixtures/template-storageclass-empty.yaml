@@ -1,0 +1,16 @@
+# storageClassName: "" bound only pre-provisioned class-less volumes in 0.7.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: static-volumes
+  namespace: waas
+spec:
+  displayName: Static volumes
+  homeSize: 50Gi
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901
+  storageClassName: ""

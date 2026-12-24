@@ -1,0 +1,21 @@
+# kasmvnc template setting an operator-managed env name (stored before
+# the guard): the 0.8 webhook refuses it.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: kasm-managed-env
+  namespace: waas
+spec:
+  displayName: Kasm managed env
+  env:
+  - name: TZ
+    value: Europe/Paris
+  - name: KASM_SVC_AUDIO
+    value: "1"
+  homeMountPath: /home/kasm-user
+  image: docker.io/kasmweb/terminal:1.19.0
+  os: linux
+  protocols:
+  - default: true
+    name: kasmvnc
+    port: 6901

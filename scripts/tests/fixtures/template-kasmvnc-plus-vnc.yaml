@@ -1,0 +1,21 @@
+# Grandfathered template mixing kasmvnc with vnc (stored before the
+# exclusivity guard): the 0.8 webhook refuses it.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: kasm-and-vnc
+  namespace: waas
+spec:
+  displayName: KasmVNC and VNC
+  homeMountPath: /home/kasm-user
+  image: docker.io/kasmweb/terminal:1.19.0
+  kasmvncConfig: |
+    desktop:
+      allow_resize: true
+  os: linux
+  protocols:
+  - default: true
+    name: kasmvnc
+    port: 6901
+  - name: vnc
+    port: 5901

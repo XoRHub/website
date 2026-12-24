@@ -1,0 +1,57 @@
+# vnc and rdp templates declaring their protocols: only apiVersion changes.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: plain-vnc
+  namespace: waas
+spec:
+  displayName: Plain VNC
+  env:
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        key: password
+        name: team-db
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  overrides:
+    allowedFields:
+    - env
+    - resources
+  protocols:
+  - default: true
+    exposeAudioPort: true
+    name: vnc
+    params:
+      color-depth: "24"
+      enable-audio: "true"
+    port: 5901
+    userParams:
+    - cat:audio
+  schedule:
+    downtime:
+    - 0 20 * * 1-5
+    timezone: Europe/Paris
+    uptime:
+    - 0 7 * * 1-5
+  workload:
+    kind: Deployment
+    nodeSelector:
+      kubernetes.io/arch: amd64
+---
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: plain-rdp
+  namespace: waas
+spec:
+  displayName: Plain RDP
+  image: registry.example.com/vms/windows-11:2026.09
+  os: windows
+  protocols:
+  - credentialsSecretRef: windows-local-admin
+    default: true
+    name: rdp
+    params:
+      security: nla
+    port: 3389

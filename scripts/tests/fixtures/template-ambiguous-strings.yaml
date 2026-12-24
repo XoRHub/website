@@ -1,0 +1,88 @@
+# Strings a YAML 1.1 or kubectl (sigs.k8s.io/yaml) reader would take for
+# a bool, number or null when unquoted, as kubectl exports them: quoted.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  annotations:
+    example.com/s00: "Y"
+    example.com/s01: "y"
+    example.com/s02: "N"
+    example.com/s03: "n"
+    example.com/s04: "1e3"
+    example.com/s05: "+1e3"
+    example.com/s06: ".5e3"
+    example.com/s07: "1E5"
+    example.com/s08: "0o17"
+    example.com/s09: "0O17"
+    example.com/s10: "on"
+    example.com/s11: "off"
+    example.com/s12: "yes"
+    example.com/s13: "no"
+    example.com/s14: "true"
+    example.com/s15: "null"
+    example.com/s16: "~"
+    example.com/s17: "0123"
+    example.com/s18: "10Gi"
+    example.com/s19: "1.10"
+    example.com/s20: "1.0"
+  labels:
+    example.com/s00: "Y"
+    example.com/s04: "1e3"
+    example.com/s07: "1E5"
+    example.com/s08: "0o17"
+    example.com/s14: "true"
+    example.com/s17: "0123"
+    example.com/s19: "1.10"
+  name: ambiguous-strings
+  namespace: waas
+spec:
+  displayName: Ambiguous strings
+  env:
+  - name: S00
+    value: "Y"
+  - name: S01
+    value: "y"
+  - name: S02
+    value: "N"
+  - name: S03
+    value: "n"
+  - name: S04
+    value: "1e3"
+  - name: S05
+    value: "+1e3"
+  - name: S06
+    value: ".5e3"
+  - name: S07
+    value: "1E5"
+  - name: S08
+    value: "0o17"
+  - name: S09
+    value: "0O17"
+  - name: S10
+    value: "on"
+  - name: S11
+    value: "off"
+  - name: S12
+    value: "yes"
+  - name: S13
+    value: "no"
+  - name: S14
+    value: "true"
+  - name: S15
+    value: "null"
+  - name: S16
+    value: "~"
+  - name: S17
+    value: "0123"
+  - name: S18
+    value: "10Gi"
+  - name: S19
+    value: "1.10"
+  - name: S20
+    value: "1.0"
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901

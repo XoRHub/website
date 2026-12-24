@@ -48,6 +48,7 @@ npm run typecheck
 | Docs version cut (on waas release) | `.github/workflows/version-cut.yml`; procedure in CONTRIBUTING.md |
 | Pages deploy | `.github/workflows/deploy.yml` (build PRs, deploy main) |
 | Sidebar | `sidebars.ts` — new pages must be added there |
+| 0.8 migration converter (best-effort, offline, linked from the 0.8 upgrade guide) | `scripts/waas-migrate-0.8.py`; tests `uv run scripts/tests/test_waas_migrate.py` (also run in CI before the Pages build) |
 
 ## Commits
 

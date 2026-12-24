@@ -1,0 +1,49 @@
+# A 0.7 kasmvnc template using every field that moves in 0.8, as
+# `kubectl get workspacetemplate -o yaml` prints it.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  annotations:
+    team.example.com/contact: desktop-team
+  creationTimestamp: "2026-10-01T12:00:00Z"
+  generation: 4
+  labels:
+    team.example.com/tier: gold
+  name: kasm-terminal
+  namespace: waas
+  resourceVersion: "41230"
+  uid: 5b1e2c3d-4f5a-4b6c-8d7e-9f0a1b2c3d4e
+spec:
+  description: KasmVNC terminal with a backed-up home
+  displayName: Kasm terminal
+  homeMountPath: /home/kasm-user
+  homeSize: 30Gi
+  homeVolume:
+    annotations:
+      backup.example.com/schedule: nightly
+    labels:
+      recurring-job.longhorn.io/backup: enabled
+  image: docker.io/kasmweb/terminal:1.19.0
+  kasmvncConfig: |
+    desktop:
+      resolution:
+        width: 1920
+        height: 1080
+    network:
+      udp:
+        public_ip: auto
+  kasmvncShowSidebar: true
+  os: linux
+  port: 6901
+  protocols:
+  - default: true
+    name: kasmvnc
+    port: 6901
+  resources:
+    limits:
+      cpu: "2"
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  storageClassName: longhorn
