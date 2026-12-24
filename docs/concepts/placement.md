@@ -30,7 +30,7 @@ default-deny NetworkPolicy — and because it matches the `waas-<user>`
 prefix the webhook already treats as the owner's territory. A **shared**
 namespace remains perfectly legitimate, but it is an explicit admin
 choice (a literal pattern on a template or in
-`workspaces.defaultNamespacePattern`), no longer what you get by
+`workspaces.defaultNamespacePattern`), never what you get by
 default.
 
 Patterns accept these placeholders — each value is sanitized (NFKD,
@@ -44,6 +44,11 @@ distinct values can never silently merge:
 | `{templateName}` | template `metadata.name` |
 | `{os}` | template `spec.os` (`linux`/`windows`) |
 
+An unknown placeholder is refused, never resolved to an empty string:
+by the template webhook, by the API (400), and at startup for
+`workspaces.defaultNamespacePattern`. A value that sanitizes to nothing
+(an empty `{workspace}`, for instance) becomes `x`.
+
 :::info Frozen at creation
 The resolved value is written into `spec.targetNamespace` at creation
 and **immutable** afterward. Changing the pattern only affects **new**
@@ -51,27 +56,6 @@ workspaces — existing ones keep their namespace, by design. Moving a
 workspace means recreating it.
 :::
 
-:::warning Default changed in chart 0.3.0
-
-The built-in default moved from the shared `waas-workspaces` to the
-per-user `waas-{user}`. Existing workspaces are untouched (their
-`spec.targetNamespace` is frozen); only **new** ones land per-user. To
-keep the previous behavior, declare it explicitly:
-
-```yaml
-workspaces:
-  defaultNamespacePattern: "waas-workspaces"
-```
-
-**Retained home volumes do not follow.** A PVC is namespaced and only
-attachable in the namespace it was left in, so homes retained in the old
-shared namespace no longer appear when creating a workspace that now
-resolves to `waas-<user>`. Moving that data is a storage operation,
-outside the platform's scope: use the usual tooling (VolumeSnapshot, or
-a backup/restore round-trip with Longhorn, Velero or equivalent).
-Keeping the shared pattern, as above, avoids the question entirely.
-
-:::
 
 The portal shows the resolved namespace at creation time, and the
 template editor lists the valid placeholders.
@@ -204,9 +188,8 @@ the network policy below are kept in sync on every reconcile:
   label (personal namespaces only — the nominal case under the per-user
   default), and the [Pod Security levels](#pod-security) (by default
   `enforce=baseline`, `warn=restricted`) — plus the template's
-  `placement.namespaceLabels/Annotations` (a server-side denylist
-  filters reserved domains: `kubernetes.io`, `xorhub.io`,
-  `argoproj.io`, service-mesh injectors, …).
+  `placement.namespaceLabels/Annotations`, filtered by the
+  [reserved-domain denylist](#reserved-metadata-domains).
 - A **`waas-quota` ResourceQuota** derived from the owner's policy
   aggregate caps, personal namespaces only (defense in depth — the
   webhook remains the primary enforcement). It follows the policy on
@@ -234,7 +217,7 @@ are **create-only** (above), workload metadata converges **by
 rollout**, and home-PVC metadata (`spec.homeVolume`) is **synced in
 place** with removal tracking — see [Volumes](volumes).
 
-Shared namespaces — now the opt-in exception: a literal pattern like
+Shared namespaces — the opt-in exception: a literal pattern like
 `waas-workspaces`, or `{os}`/`{templateName}` — get **neither** an
 ownership label **nor** an auto ResourceQuota, since they host several
 owners and a shared quota would cap the whole team at one person's
@@ -245,7 +228,7 @@ For non-admins, a namespace **deviating** from the server-resolved
 default must either be an existing namespace labeled with their
 ownership, or match the `waas-<user>` prefix recomputed from the trusted
 identity — and in that second case only while the namespace is free or
-already theirs. Since `waas-{user}` is now the default, a name inside
+already theirs. Under the `waas-{user}` default, a name inside
 someone's prefix territory (`waas-alice-lab` for `alice`) may well be
 the personal namespace of the user `alice-lab`, quota and retained
 volumes included: the prefix is a name rule, not proof of ownership, so
@@ -255,8 +238,7 @@ namespace) are refused for everyone.
 
 ### What desktops can reach: the `waas-default-ingress` policy
 
-Despite its (historical, kept to avoid orphaning policies already
-stamped on existing namespaces) name, it shapes both directions:
+Despite its name, it shapes both directions:
 
 - **Ingress**: denied except from the CR namespace and the release
   namespace — that's where guacd/wwt run, and they need to reach the
@@ -286,7 +268,7 @@ defaults" — override entries, never reset the key.
 
 Desktops needing an internal service (a package mirror, a private Git)
 get it through `extraAllowedCIDRs`, which wins over the blocked ranges.
-`operator.desktopEgress.enabled: false` falls back to the historical
+`operator.desktopEgress.enabled: false` renders an
 ingress-only policy — the escape hatch for CNIs that do not enforce
 egress rules.
 
@@ -418,7 +400,33 @@ The api-server computes a workload name from the display name
 (sanitized, collision-suffixed per namespace) and freezes it:
 Deployment/Service = `<workloadName>`, home PVC =
 `<workloadName>-home`. Renaming a workspace's display name never
-renames the compute.
+renames the compute. The workspace webhook refuses two workspaces with
+the same workload name in one target namespace.
+
+A Workspace with an empty `spec.targetNamespace` and
+`spec.workloadName` (one applied with `kubectl` without them) keeps the
+legacy placement: its workload lives next to the CR, named
+`ws-<CR name>`. Those legacy names count in the collision check too.
+
+## Reserved metadata domains {#reserved-metadata-domains}
+
+Every custom label or annotation a template or workspace sets
+(`placement.namespaceLabels/Annotations`, the workload's
+`labels/annotations`, `homeVolume.volumeClaimTemplate.metadata`, the
+`metadata` override) is checked against the same denylist, at admission
+and again at reconcile. A key is refused when its domain is, or is a
+subdomain of:
+
+- `kubernetes.io` (so `pod-security.kubernetes.io`, `kubectl.kubernetes.io`…)
+- `k8s.io`
+- `xorhub.io` (the platform's own labels)
+- `argoproj.io`
+- `istio.io`, `linkerd.io`, `vault.hashicorp.com` (injectors)
+- `cilium.io`
+- `openshift.io`
+
+Keys without a domain are allowed. The operator's own labels are
+applied after the merge, so they always win.
 
 ## One pitfall to know about
 
