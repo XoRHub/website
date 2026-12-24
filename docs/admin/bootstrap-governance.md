@@ -33,6 +33,7 @@ may:
 | Workspaces running at once (`maxRunningWorkspaces`) | **unlimited** — the chart default is `null`, and null limits are omitted from the rendered policy |
 | Per-workspace caps | 1 CPU, 1 Gi memory, 5 Gi home volume |
 | Aggregate caps (all their workspaces + retained volumes) | 2 CPU, 3 Gi memory, 15 Gi storage |
+| Pre-selected sizing (`limits.defaults`) | 500m CPU, 512 Mi memory — what the portal's creation sliders start at; display-only, never enforced, and an image's own `resources.default` takes precedence |
 | Images | the **whole enabled catalog** (`images: []`) — i.e. every `ghcr.io/xorhub/waas-workspace-images` image, see below |
 | Idle suspend | paused after **2 h** without a session (compute freed, home kept) |
 | Max lifetime | deleted after **336 h / 14 days** — **home volume included** (TTL contract) |

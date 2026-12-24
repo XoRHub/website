@@ -24,9 +24,10 @@ HTTP 403, the `Ready` condition and the portal alike.
 | `NoPolicyMatches` | no `WorkspacePolicy` matches you | ship a `default` policy at priority 0; check your IdP groups are mirrored (they sync at SSO login) |
 | `ImageNotInCatalog` | the template's image has no `WorkspaceImage` entry | add/approve the catalog entry with the **exact** ref |
 | `ImageDisabled` | catalog kill-switch is off | re-enable the `wsi` |
-| `ImageNotAllowed` | `allowedGroups` or the policy's image subset excludes you | check the policy's `images` and the image's `allowedGroups` |
+| `ImageNotAllowed` | the image's `allowedGroups`, the template's `allowedGroups` or the policy's image subset excludes you | check the policy's `images`, the image's `allowedGroups` and the [template's `allowedGroups`](concepts/governance.md#template-groups) (you need a matching group in **both** lists). Your groups are the ones stamped on the workspace at creation: after a group change, create a new workspace |
 | `ProtocolMismatch` | template declares a protocol the image doesn't serve | align `protocols` with the `WorkspaceImage.protocols` |
-| `ResourcesOutOfBounds` | sizing outside image min/max or policy caps | pick a size within bounds |
+| `ResourcesOutOfBounds` | sizing outside image min/max or policy caps, a template sidecar footprint above `perWorkspace.sidecars`, or a template sidecar/init container without both cpu and memory limits under an aggregate or sidecars cap | pick a size within bounds; for the [sidecar cases](concepts/governance.md#sidecars-cap) the template author sets the limits or the policy is raised |
+| `NamespacePodSecurityMismatch` | the template sets `placement.podSecurity.enforce` explicitly and the existing target namespace carries another `enforce` label, or none (the workspace goes `Failed`) | relabel the namespace as the message says (`kubectl label ns … pod-security.kubernetes.io/enforce=<level> --overwrite`); it recovers on its own. See [Pod Security levels](concepts/placement.md#pod-security) |
 | `QuotaExceeded` | count, running count or aggregate over the policy limit | delete/pause something, or raise the policy. "running workspace quota reached" also denies **resume** — expected with `maxRunningWorkspaces`, pausing another workspace frees the slot (or create the workspace paused) |
 | `IdentityViolation` | `spec.owner` ≠ your authenticated user, or forged identity annotations | set `owner` to your own username; never set `waas.xorhub.io/*` identity annotations |
 | `OverrideNotAllowed` | an override field is not delegated to you | template ∩ policy `overrides.allowedFields` must contain the field |
@@ -139,6 +140,25 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 A user in a non-Latin script (`иван`, `王五`) is **never** refused for
 this reason — those resolve through the account id instead.
+
+## Workspace stuck in Provisioning
+
+A pod the cluster refuses to **create** is not detected by the
+operator: the workspace stays `Provisioning` with no cause shown (its
+condition only says it is waiting for the desktop to become ready). The
+usual cause is Pod Security Admission — the namespace's `enforce` level
+refuses a container (a `privileged`, `hostPath` or `hostPort` template
+sidecar under the default `baseline`, or a container without the
+required `securityContext` under `restricted`). The refusal is a
+`FailedCreate` event on the ReplicaSet (or StatefulSet) in the target
+namespace (with `workload.kind: Pod`, in the operator's log):
+
+```sh
+kubectl -n <target-namespace> get events --field-selector reason=FailedCreate
+```
+
+Fix the template's security contexts, or the namespace level — see
+[Pod Security levels](concepts/placement.md#pod-security).
 
 ## Workspace Running but not connectable
 

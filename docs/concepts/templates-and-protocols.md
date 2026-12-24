@@ -26,6 +26,8 @@ spec:
     nodeSelector: {}
     tolerations: []
     serviceAccountName: ""
+    sidecars: [] # extra containers, see below
+    initContainers: []
 ```
 
 - **Deployment** (default): 1 replica, `Recreate` strategy — the home
@@ -36,6 +38,91 @@ spec:
 The home PVC mount, protocol ports and probes stay platform-managed and
 cannot be overridden. Changing a template's workload kind never touches
 running workspaces — the new kind applies at the next provisioning.
+
+### Sidecars and init containers
+
+A template may add its own containers to the desktop pod:
+`workload.sidecars` run next to the desktop (after the operator's own,
+such as the `kasmvnc-sidecar`), `workload.initContainers` run before it.
+Both are plain Kubernetes containers, passed to the pod as written
+(full example in [Example manifests](../guides/examples.md#workspacetemplate--sidecar-and-init-container)).
+
+The admission webhook (and the REST API, as `400`s) refuses:
+
+- a name that is not a DNS label, is used twice across both lists, or is
+  reserved (`desktop`, `kasmvnc-sidecar`); a container without an image;
+- a `volumeMounts` or `volumeDevices` entry naming a volume that is
+  neither in `workload.volumes` nor `home` (the workspace's home
+  volume); the same `mountPath` twice in one container;
+- a `containerPort` the pod already holds (one network namespace): a
+  protocol port, the audio port 4713 when `exposeAudioPort` is set, the
+  kasmvnc sidecar's 4800 on a kasmvnc template, or a port of another
+  sidecar; a `hostPort` used twice. An init container's ports are only
+  checked when it is restartable (`restartPolicy: Always`), and only
+  declared ports are known;
+- a `containerPort` out of range, an invalid port name, or the same port
+  name twice in one container;
+- `restartPolicy` on a sidecar, or other than `Always` on an init
+  container (a restartable container goes under `initContainers` with
+  `restartPolicy: Always`); probes or `lifecycle` on an init container
+  that runs to completion;
+- a resource request above its limit;
+- any of them on `os: windows` — not supported, a KubeVirt VM takes no
+  extra containers.
+
+These mirror the common cases Kubernetes itself refuses, not all of
+them: a container Kubernetes rejects makes the workload update fail,
+which also blocks the pause of the template's existing workspaces until
+the template is fixed.
+
+What the template author takes on:
+
+- **Admin-only, never overridable.** No overridable field reaches them:
+  workspace `env`, security-context and mount overrides apply to the
+  desktop container only. A template volume is never private to a
+  sidecar, though — a creator granted `volumes` can mount any
+  `workload.volumes` entry in the desktop.
+- **Literal env values are readable by every user.** The template's
+  workload block, sidecar `env` included, is returned verbatim by
+  `GET /api/v1/workspace-templates` to every user who can see the
+  template. Never write a token as a literal `value`: use `valueFrom`
+  (`secretKeyRef`).
+- **Images are not gated by the catalog.** Only the desktop image is
+  checked against `WorkspaceImage` entries and policy image rules; a
+  sidecar or init image is not, and there is no `privileged`/`hostPath`
+  denylist. The pod's node affinity and `imagePullSecrets` come from the
+  desktop image's catalog entry alone, so a single-arch or
+  private-registry sidecar image is your responsibility.
+- **Failure is the workspace's.** An image that cannot be pulled, a
+  failing init container or a crash-looping sidecar fails the whole
+  workspace, with the container's reason in its status. A pod the
+  [Pod Security level](placement.md#pod-security) refuses (a
+  `privileged`, `hostPath` or `hostPort` sidecar under `baseline`) is
+  not detected: the workspace
+  [stays `Provisioning`](../troubleshooting.md#workspace-stuck-in-provisioning).
+- **Quota.** Their limits count in the owner's policy `aggregate`, never
+  in the desktop sizing bounds, and a policy can cap them on their own
+  with `limits.perWorkspace.sidecars`; under such caps they must declare
+  their limits — see [Sidecars cap](governance.md#sidecars-cap) for the
+  weight formulas and the `[ResourcesOutOfBounds]` rules. That is checked per
+  workspace (the policy depends on its owner), so the template itself is
+  only **warned**: the webhook returns an admission warning naming the
+  containers (shown by `kubectl apply`), and `POST`/`PUT
+  /api/v1/workspace-templates` return the same text in a top-level
+  `warnings` list.
+- **Portal.** The template dialog's **Sidecars** section edits
+  `sidecars` and `initContainers` (keeping the workload block's other
+  keys and unknown container fields); it is disabled on Windows
+  templates. The templates list shows a **footprint badge**: what runs
+  next to the desktop for the workspace's whole life (sidecars,
+  restartable init containers, the `kasmvnc-sidecar`), from their
+  limits. Run-to-completion init containers are not counted, and no
+  policy bound is compared. Warnings returned by a save are shown above
+  the template list. The create dialog subtracts the same overhead
+  (`sidecarOverhead` on the template) from the room left under the
+  aggregate.
+- Like any pod-spec change, an edit reaches a running workspace at its
+  next boundary (resume or reload).
 
 ## Protocols
 
@@ -139,7 +226,51 @@ Usernames default per protocol when no credentials Secret sets one:
 `kasm_user` for `kasmvnc`. **`rdp` never defaults** — a Windows VM has
 no such account — so a windows template (**Not Implemented Yet**)
 whose `rdp` entry names no Secret is refused at connect time with an
-error saying so.
+error saying so. A template whose image uses another account overrides
+these defaults with `spec.imageProfile.user` (next section).
+
+### Image profile
+
+`spec.imageProfile` is an optional block for an image that departs from
+what the protocols assume (`kasmweb/*` images for `kasmvnc`,
+waas-workspace-images for `vnc`). Three fields, each optional:
+
+```yaml
+spec:
+  imageProfile:
+    user: kasm-admin # replaces the protocol's default username
+    uid: 1500 # kasmvnc only: the sidecar's fallback uid
+    gid: 1500 # kasmvnc only: the sidecar's fallback gid
+```
+
+- **`user`** replaces the default username of the protocol a connection
+  resolves to, when that protocol has one (`vnc`: `waas_user`;
+  `kasmvnc`: `kasm_user`). On `kasmvnc` it is KasmVNC's HTTP Basic user,
+  which the gateway (wwt) injects — not a unix account. **WaaS does not
+  create that account**: wwt sends this name with the generated
+  password, so the image must already register the user with that
+  password. A name the image does not know gives a **401** on every
+  connection. A credentials Secret's `username` still wins, and a remote
+  workspace is never affected. It must be 1 to 64 printable characters
+  without whitespace or `:` (it travels in a Basic `user:password`
+  pair); a template where no protocol has a default user (`rdp` only) is
+  refused.
+- **`uid` / `gid`** (1 to 2147483647) replace only the
+  [`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container's
+  `1000`/`1000` fallback identity. Precedence, highest first: the
+  desktop container's `securityContext.runAsUser`/`runAsGroup`, then the
+  pod's `podSecurityContext` ones (in each, a workspace override
+  replaces the template's whole struct), then `imageProfile`, then
+  `1000`/`1000`; uid and gid resolve independently. They are **never** set on the
+  desktop container or the pod: the image's own `USER` still decides
+  who the desktop runs as, so state what the image actually does
+  (otherwise uploads land under the wrong owner and the sidecar's audio
+  socket is unreachable). Only the kasmvnc sidecar reads them, so a
+  template without a `kasmvnc` entry that sets them is refused.
+
+A changed `uid`/`gid` rolls kasmvnc workspaces at their next resume or reload; a
+changed `user` only affects the next connection. The home path is not
+part of the profile: it is `homeVolume.mountPath`.
 
 ## KasmVNC configuration
 
@@ -265,8 +396,8 @@ KasmVNC, reverse-proxied by wwt; and — once Windows workspaces exist
 
 | Feature            | VNC (linux pod)                         | RDP (windows VM — Not Implemented Yet)                                                                | KasmVNC (experimental) |
 | ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`) | ⚙️ guacd's RDP audio channel (`disable-audio`); no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ✅ policy-gated (`audio.playback`), session-menu toggle |
-| Microphone         | ❌                                      | ⚙️ `enable-audio-input` exists but the web client has no capture wiring — inert                      | ✅ policy-gated (`audio.microphone`), session-menu toggle (the browser needs HTTPS) |
+| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`); policy `audio.playback` **not** applied | ⚙️ guacd's RDP audio channel, on unless `disable-audio` is set; policy `audio.playback` **not** applied; no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ✅ policy-gated (`audio.playback`), session-menu toggle |
+| Microphone         | ❌                                      | ⚙️ `enable-audio-input` exists but the web client has no capture wiring — inert, and not gated by policy `audio.microphone` either | ✅ policy-gated (`audio.microphone`), session-menu toggle (the browser needs HTTPS) |
 | Governed clipboard | ✅ live                                 | ✅ by design, text only (same filter) — not verified in a live session                                | ✅ container-side      |
 | Persistent home    | ✅                                      | ✅                                                                                                    | ✅                     |
 | File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | ✅ policy-gated (`fileTransfer`), session-menu Files: list, download, upload into `~/Uploads` |

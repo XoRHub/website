@@ -141,6 +141,45 @@ default -o jsonpath='{.spec.clusterIP}'`. Emptying the list carves out
 nothing rather than restoring the defaults. Rationale and the full rule
 set: [Placement](../concepts/placement#what-desktops-can-reach-the-waas-default-ingress-policy).
 
+## Pod Security {#pod-security}
+
+The platform defaults of the Pod Security Admission levels the operator
+stamps on the namespaces it **creates**, for each mode a template's
+`placement.podSecurity` leaves unset:
+
+```yaml
+operator:
+  podSecurity:
+    enforce: baseline     # privileged | baseline | restricted
+    warn: restricted
+    audit: ""             # empty = no audit label
+```
+
+An empty `enforce` or `warn` falls back to the built-in (`baseline`,
+`restricted`); `privileged` neutralizes a mode. An unknown level makes
+the operator refuse to start. Create-only: existing namespaces keep
+their labels. Resolution, the fail-closed check and the `restricted`
+prerequisites: [Pod Security levels](../concepts/placement.md#pod-security).
+
+## Policy bypass
+
+```yaml
+operator:
+  policyBypass: "system:masters"   # comma-separated users and groups
+```
+
+Callers listed here (Kubernetes usernames or groups) are admitted by the
+Workspace admission webhook **without** the identity and policy checks
+(owner match, policy, catalog, quotas), with an admission warning
+instead. Identity immutability on update, home-volume adoption and the
+structural placement rules still apply to them. Add your GitOps applier
+ServiceAccount if it manages Workspace CRs, for example
+`system:masters,system:serviceaccount:argocd:argocd-application-controller`,
+and keep the list short. The bypass covers admission only: before
+creating compute, the operator still re-checks the workspace against its
+owner's policy, the catalog and the quotas, so a workspace its owner may
+not have is admitted, then goes `Failed` with the denial reason.
+
 ## KasmVNC uploads
 
 ```yaml

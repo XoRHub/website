@@ -345,8 +345,9 @@ it refuses these 0.7.x objects. Fix them before re-applying:
   operator's list, which may lag behind it; the webhook is the
   authority, and its refusal names each offending variable
   (`env must not set …: operator-owned on kasmvnc containers`);
-- a template with no protocol, an explicit `storageClassName: ""`, or
-  `volumeMode: Block`;
+- a template with no protocol, or with an explicit
+  `storageClassName: ""`, unless converted: the converter adds the
+  protocol and drops the empty class;
 - a template still declaring `ssh`, which is not a protocol of the CRD
   (the schema refuses it; the 0.7.0 schema already did).
 
@@ -550,7 +551,9 @@ only the following changes.
 | KasmVNC config route | `GET /api/v1/workspaces/{id}/kasmvnc-config` | `GET /api/v1/workspaces/{id}/protocols/{protocol}/config` (404 when the template doesn't declare the protocol or it has no config) |
 | Managed config keys | `GET /api/v1/meta/kasmvnc-managed-keys` | `managedConfigKeys` of each entry in `GET /api/v1/meta/protocols` (which gains other fields too). Its response is cached for one hour, so a browser may read a pre-upgrade body for up to an hour |
 | Session capabilities | `kasmvncShowSidebar` | `extras.showSidebar` (`"true"` when the template's kasmvnc entry opts in). New: `unenforcedDenials`, the capabilities whose denial the session's protocol does not apply |
-| Quota field (`GET /api/v1/me/quota`) | `kasmvncSidecarOverhead` | `sidecarOverhead` |
+| Sidecar overhead | `kasmvncSidecarOverhead` in `GET /api/v1/me/quota` | Removed from `GET /api/v1/me/quota`, no alias. Each template of `GET /api/v1/workspace-templates[/{name}]` carries `sidecarOverhead: {cpu, memory}` (the `kasmvnc-sidecar`, plus the template's own sidecars and restartable init containers), absent when nothing runs beside the desktop |
+| Policy `limits.perWorkspace` (admin policy endpoints) | A flat `cpu`, `memory`, `home` map | The same keys and values, in a different JSON key order, plus the nested `sidecars: {cpu, memory}`. `GET /api/v1/me/quota` keeps its flat `perWorkspace` map |
+| Template writes (`POST`/`PUT /api/v1/workspace-templates`) | `data` only | May also carry a top-level `warnings: [string]` next to `data` (omitted when empty) |
 | Validation errors | The API ran its own copy of the template rules | The webhook's rules and order. Messages are unchanged, but the **first** error reported for a template with several problems can differ. A body that cannot be decoded already got a `400`; on endpoints that take a JSON body, the message now ends with the reason: `invalid JSON body: <reason>`. Update clients that match on error text |
 
 ## If you only use the portal

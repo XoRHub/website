@@ -160,6 +160,48 @@ Ship `team-desktop-creds` with External Secrets/Vault. The api-server
 resolves the Secret server-side at connect time — the browser never
 sees the values.
 
+## WorkspaceTemplate — sidecar and init container
+
+```yaml
+apiVersion: waas.xorhub.io/v1alpha2
+kind: WorkspaceTemplate
+metadata:
+  name: ubuntu-with-proxy
+  namespace: waas
+spec:
+  displayName: "Ubuntu — with a proxy sidecar"
+  os: linux
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.4.2
+  protocols:
+    - name: vnc
+      port: 5901
+      default: true
+  workload:
+    volumes:
+      - name: shared
+        emptyDir: {}
+    volumeMounts:                    # the desktop's mount of the same volume
+      - { name: shared, mountPath: /shared }
+    initContainers:
+      - name: seed                   # runs to completion before the desktop
+        image: busybox:1.37
+        command: [sh, -c, "echo ready > /shared/seed"]
+        resources: { limits: { cpu: 100m, memory: 64Mi } }
+        volumeMounts: [{ name: shared, mountPath: /shared }]
+    sidecars:
+      - name: proxy                  # runs next to the desktop
+        image: registry.example.com/proxy:1
+        ports: [{ containerPort: 3128 }]
+        resources: { limits: { cpu: 100m, memory: 64Mi } }
+        volumeMounts: [{ name: home, mountPath: /home/waas_user, readOnly: true }]
+```
+
+Both containers set cpu **and** memory limits, as a policy with an
+aggregate or a `perWorkspace.sidecars` cap requires. Their images are
+not checked against the catalog, and `home` is the workspace's home
+volume. See
+[Sidecars and init containers](../concepts/templates-and-protocols.md#sidecars-and-init-containers).
+
 ## WorkspaceImage — catalog entry
 
 ```yaml

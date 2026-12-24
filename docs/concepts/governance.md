@@ -32,8 +32,40 @@ flowchart TB
   (`idleSuspendAfter`, `maxLifetime`), clipboard rules, file transfer,
   audio, watermark, override rights.
 - A user's **effective images** = enabled catalog ∩ policy `images` ∩
-  `allowedGroups` match. The same function feeds the webhook, the
+  image `allowedGroups` match. A template adds its own
+  [`allowedGroups`](#template-groups) on top: a user can deploy a
+  template only if its image is in their effective images **and** the
+  template's groups match. The same functions feed the webhook, the
   reconciler and the portal — they cannot disagree.
+
+### Template groups {#template-groups}
+
+`WorkspaceTemplate.spec.allowedGroups` restricts a template to IdP
+groups, with the same meaning as the image's `allowedGroups`: one
+matching group suffices; empty or absent means no extra restriction. The
+image and template lists combine with **AND** — the image stays the
+ceiling, a template can only narrow it, never open an image to someone
+the image excludes.
+
+| image `allowedGroups` | template `allowedGroups` | who can deploy |
+| --- | --- | --- |
+| empty | empty | any authenticated user, still subject to a matching policy and its image subset |
+| `[dev]` | empty | `dev` |
+| empty | `[team-a]` | `team-a` |
+| `[dev, ops]` | `[team-a]` | (`dev` or `ops`) AND `team-a` |
+
+- Enforced by the admission webhook and the reconciler, not just hidden
+  in the portal — a `kubectl`-created Workspace is refused too. Denials
+  carry the `ImageNotAllowed` reason.
+- Group names are exact and case-sensitive.
+- A user's groups are stamped on the Workspace when it is created, so a
+  group change affects **new** workspaces only; existing ones keep the
+  groups they were created with, including when they resume. Local
+  accounts hold the groups an admin assigns (user creation or edit); SSO
+  accounts get theirs from the IdP groups claim at each login.
+- Admins see and edit every template; a non-admin does not see the
+  templates they may not deploy (see
+  [Template visibility](#template-visibility-in-the-api)).
 
 ## Policy resolution
 
@@ -140,6 +172,57 @@ for the sidecar's share. The policy check counts the sidecar even where it is no
 `VNC_PW`), so those numbers stay identical everywhere and err on the safe
 side. The namespace ResourceQuota only sees containers that exist.
 
+A template's own [sidecars and init
+containers](templates-and-protocols.md#sidecars-and-init-containers)
+count the same way: toward `aggregate`, never toward the desktop
+bounds. In the aggregate they weigh what Kubernetes charges the pod:
+`max(desktop + kasmvnc-sidecar + sidecars + restartable init containers,
+largest run-to-completion init container)`. Init containers that run to
+completion run one at a time, so only the largest counts. The sidecars
+cap below weighs the template's containers alone:
+`max(sidecars + restartable init containers, largest run-to-completion
+init container)`.
+
+### Sidecars cap {#sidecars-cap}
+
+`limits.perWorkspace.sidecars` bounds what those template containers
+weigh, whatever the desktop's size:
+
+```yaml
+spec:
+  limits:
+    perWorkspace:
+      cpu: "2" # the desktop container
+      memory: 4Gi
+      sidecars: # the template's own sidecars + init containers
+        cpu: 500m
+        memory: 256Mi
+```
+
+Sidecars at 400m with an 800m init container weigh 800m (denied under a
+500m cap); 400m with a 300m init container weigh 400m (allowed).
+
+- **Absent = no cap**; an unset `cpu` or `memory` leaves that resource
+  uncapped.
+- **Zero is a real cap**: `sidecars: {cpu: "0"}` admits no template
+  whose sidecars or init containers have a cpu limit above 0 (a template
+  without any still passes).
+- The `kasmvnc-sidecar` the operator injects is **not** counted here —
+  it is the platform's, not the template author's (it still counts in
+  `aggregate`).
+- Exceeding it denies the workspace `[ResourcesOutOfBounds]`, for
+  example `policy "p" caps sidecars cpu at 500m per workspace (got 800m)`.
+- **Limits are required under a cap.** When the owner's policy sets an
+  `aggregate` or a `sidecars` cpu or memory cap, every template sidecar
+  and init container must set **both** `resources.limits.cpu` and
+  `.memory` (even when only one is capped), or the workspace is denied
+  `[ResourcesOutOfBounds]`, for example `policy "p" caps aggregate
+  compute but the template's container "c" does not set both cpu and
+  memory limits (…)` (`caps sidecars compute` under a sidecars cap).
+- Unlike the desktop's per-workspace caps, it (like the limits
+  requirement) is only checked on a transition into compute: a workspace
+  created paused is denied at resume.
+
 ## Clipboard policy
 
 `spec.clipboard` gates the two directions independently
@@ -167,8 +250,13 @@ behavior before the fields existed.
   (print-to-PDF then download is the same egress class).
 - **`audio`** (`playback`, `microphone`) gates the session's sound per
   direction: the workspace's sound in the browser, and the browser's
-  microphone into the workspace. The guacd protocols are unaffected —
-  their audio stays `enable-audio` plus the template's `exposeAudioPort`.
+  microphone into the workspace. It is enforced on **KasmVNC only**: on
+  the guacd protocols nothing applies the decision — `vnc` audio stays
+  `enable-audio` plus the template's `exposeAudioPort`, and `rdp` audio
+  plays unless `disable-audio` is set. A guacd session whose audio is
+  on reports the denial in its capabilities (`unenforcedDenials`), and
+  the session menu warns that the policy denies it but the protocol does
+  not enforce the denial.
 - **`watermark`** is a text rendered over the desktop. `{user}` is
   replaced by the workspace owner's username and `strftime` directives
   (such as `%H:%M`) are expanded live. Empty or absent means no
@@ -190,8 +278,9 @@ watermark. If resolution fails there, there is simply no watermark.
 non-admins; it used to return every template to any authenticated user.
 :::
 
-An admin still gets every template. A user gets the templates whose
-image their policy allows — the same computation as `GET /api/v1/catalog`
+An admin still gets every template. A user gets the templates they may
+deploy — image allowed by their policy (the same computation as
+`GET /api/v1/catalog`) and [template groups](#template-groups) matched
 — plus those their existing workspaces already use. With no applicable
 policy the list is empty.
 

@@ -19,7 +19,11 @@ itself). This page covers what such a session offers on top of the
 desktop, who controls each feature, and what the admin has to know.
 
 A session is served under `/p/kasmvnc/<session>/`; the home directory
-defaults to `/home/kasm-user` (the `kasmweb/*` images' home). Upgrading from 0.7.x?
+defaults to `/home/kasm-user` (the `kasmweb/*` images' home). The
+platform authenticates to KasmVNC as the HTTP Basic user `kasm_user`
+with the generated password; an image registering another user names it
+in the template's [`imageProfile.user`](templates-and-protocols.md#image-profile),
+which is the user wwt injects (the image must already know it). Upgrading from 0.7.x?
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
 ## What users get
@@ -125,6 +129,10 @@ flowchart LR
   the sidecar is enabled). A
   kasmvnc template whose desktop has no `VNC_PW` env gets no sidecar
   either.
+- **Identity**: it runs as the desktop's uid/gid when the security
+  contexts set them, else as the template's `imageProfile.uid`/`gid`,
+  else `1000`/`1000` (see
+  [Image profile](templates-and-protocols.md#image-profile)).
 - **Rollout**: the sidecar is part of the pod template, so it reaches an
   already-running kasmvnc workspace at its next scale-up (pause and
   resume, or a reload). Until then the workspace shows as drifted and
