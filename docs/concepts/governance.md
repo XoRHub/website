@@ -105,6 +105,17 @@ allowed for your groups → template protocols served by the image →
 sizing within image and policy bounds → count and aggregates within
 quota.
 
+Two cases are settled before that chain runs:
+
+- **Template not found**: the Workspace is **admitted with a warning**
+  (GitOps may apply it before its template). It stays `Pending`, and the
+  reconciler runs the full check once the template appears, before any
+  compute is created.
+- **Windows template on a cluster without KubeVirt**: denied
+  (`ProtocolMismatch`) for every caller, including those listed in
+  [`operator.policyBypass`](../installation/configuration.md#policy-bypass):
+  it is a cluster fact, not a policy decision.
+
 Denials read `[ReasonCode] human message with the numbers` — surfaced
 verbatim by kubectl, mapped to HTTP 403 by the API, stored in the
 `Ready` condition, and shown by the portal. Common reason codes:
@@ -124,6 +135,16 @@ Notable properties:
 - **Identity is trusted, not declared**: with kubectl, `spec.owner`
   must equal your authenticated username, and it is immutable
   afterward. Spoofing another owner is denied (`IdentityViolation`).
+- **Identity annotations come from the api-server only.** Through the
+  portal, the api-server writes `spec.owner` plus the
+  `waas.xorhub.io/username` and `waas.xorhub.io/groups` annotations,
+  and the webhook takes the owner's identity from them. It accepts them
+  only from the service accounts listed in the operator's
+  `WAAS_TRUSTED_WRITERS` variable, which the chart sets to the
+  api-server's service account. Any caller outside
+  [`operator.policyBypass`](../installation/configuration.md#policy-bypass)
+  (default `system:masters`) setting them is denied `IdentityViolation`, and they are immutable after creation, whoever
+  calls.
 
 ## Two workspace quotas: ownership vs concurrency
 
@@ -230,7 +251,10 @@ Sidecars at 400m with an 800m init container weigh 800m (denied under a
 is stamped into the connection token at session start and enforced by
 the proxy on the wire — no policy match means both directions denied
 while the session itself still opens. Templates and connection
-parameters can only restrict further, never widen.
+parameters can only restrict further, never widen. On KasmVNC the
+owner's policy is enforced inside the container instead. The full
+chain, what each browser allows and the behavior per protocol:
+[Clipboard](clipboard.md).
 
 ## File transfer, audio and watermark
 
@@ -273,12 +297,8 @@ watermark. If resolution fails there, there is simply no watermark.
 
 ## Template visibility in the API
 
-:::warning Behavior change in 0.7.0
-`GET /api/v1/workspace-templates` is now **scoped by policy** for
-non-admins; it used to return every template to any authenticated user.
-:::
-
-An admin still gets every template. A user gets the templates they may
+`GET /api/v1/workspace-templates` is **scoped by policy** for
+non-admins. An admin gets every template. A user gets the templates they may
 deploy — image allowed by their policy (the same computation as
 `GET /api/v1/catalog`) and [template groups](#template-groups) matched
 — plus those their existing workspaces already use. With no applicable
@@ -287,9 +307,8 @@ policy the list is empty.
 A template outside that set answers like a missing one: `404` on
 `GET /api/v1/workspace-templates/{name}` and
 `GET /api/v1/workspaces/namespace-preview`, and `400 template "x" does not
-exist` on `POST /api/v1/workspaces` (previously the admission webhook's
-403). The portal's creation dialog no longer offers those templates, and
-shows "no template available, contact your administrator" when none is
+exist` on `POST /api/v1/workspaces`. The portal's creation dialog does not
+offer those templates, and shows "no template available, contact your administrator" when none is
 left.
 
 ## Override restriction
@@ -313,8 +332,7 @@ and `podSecurityContext` includes `runAsUser: 0` and `sysctls`.
 Read [what delegating these rights
 grants](../accepted-limitations#before-you-delegate-these-rights-admins)
 before adding any of them to a policy. The bootstrap default policy
-grants none of them — but an install upgraded from chart 0.2.x may
-still carry `volumes`.
+grants none of them; check that your existing policies do not either.
 
 :::
 
@@ -328,7 +346,9 @@ reference it from policies (or leave `images: []` for "whole catalog").
 creations/resumes immediately; running workspaces untouched until their
 next spec change.
 
-**Emergency-disable an image**:
+**Emergency-disable an image**: from the admin console,
+`POST /api/v1/admin/images/{name}/disable` (`/enable` turns it back on),
+or
 
 ```sh
 kubectl patch wsi <name> --type=merge -p '{"spec":{"enabled":false}}'
@@ -345,7 +365,7 @@ is a manual override that the next sync overwrites; configure
 ## Sessions
 
 Signing in — locally or through SSO — sets an **httpOnly session
-cookie**. Nothing else: the portal stores no token, in `localStorage` or
+cookie** (`waas_session`, `SameSite=Strict`, `Path=/api`). Nothing else: the portal stores no token, in `localStorage` or
 anywhere else, and page scripts cannot read the cookie. There is no
 credential in the browser for a malicious script to steal.
 
@@ -357,6 +377,13 @@ What that means day to day:
   portal with a clean address bar.
 - Sessions last `apiServer.accessTokenTTL` (8 h by default). That bound is
   a fallback, not the security control — see below.
+- **The cookie is `Secure` only for HTTPS requests**, judged on the
+  first element of the `X-Forwarded-Proto` header (case-insensitive),
+  since the ingress terminates TLS. Make sure your ingress sets it.
+- **A cookie-authenticated request from another origin is refused**
+  (`401 cross-site request rejected`, without signing you out): when
+  the browser sends `Sec-Fetch-Site`, it must be `same-origin`. Sign-in
+  is guarded the same way and answers `403`.
 
 ### Changes take effect on the next request, not in 8 hours
 
@@ -418,10 +445,25 @@ deliberately does not.
 :::
 
 **One residual to know**: a desktop connection already open keeps running
-until it is closed. The tunnel is authorized once, when the connection
-opens, so revocation gates every *new* connection rather than tearing
-down a live one. Pause or delete the workspace to cut an in-progress
-session immediately.
+until it is closed, and so does a live-update stream already open (it
+carries change notifications only; fetching the data goes through a
+re-checked request). Both are authorized once, when they open, so
+revocation gates every *new* connection rather than tearing down a live
+one. Pause or delete the workspace to cut an in-progress session
+immediately.
+
+:::warning The database is on every authenticated request
+
+That re-check is one database read per request, deliberately not
+cached. When PostgreSQL is unreachable, **every authenticated route
+fails**, including those that never use the database otherwise (listing
+or pausing workspaces): the api-server answers **503**, never 401, so a
+database blip does not sign everyone out. Each api-server replica caps
+its pool at **25 connections** with a **30-minute** connection lifetime,
+so a slow database queues requests in the pool instead of exhausting
+connections on the database server.
+
+:::
 
 ### Scripts and CI
 
@@ -438,11 +480,44 @@ curl -H "Authorization: Bearer $TOKEN" https://waas.example.com/api/v1/workspace
 ```
 
 The same rules apply to it — deactivate the account and the token stops
-working on the next call.
+working on the next call. Scripts use the header, not the cookie: the
+cookie is a browser transport.
+
+With [`disableLocalLogin`](../installation/configuration.md#authentication-oidc-sso)
+set, `POST /api/v1/auth/login` answers **404** for every account,
+bootstrap admin included, and `GET /api/v1/auth/providers` returns
+`"local": false`, so the portal shows only the SSO button.
+
+## Policy and catalog API
+
+The admin console drives these endpoints (admin role required):
+`GET /api/v1/admin/images`, `PUT`/`DELETE /api/v1/admin/images/{name}`,
+`POST /api/v1/admin/images/{name}/enable`, `/disable` and `/sync`
+(Sync now), `GET /api/v1/admin/policies`,
+`PUT`/`DELETE /api/v1/admin/policies/{name}`, `GET /api/v1/admin/usage`
+and `GET /api/v1/admin/groups`. Users read
+`GET /api/v1/catalog` and `GET /api/v1/me/quota`.
+
+A policy's `limits.perWorkspace` follows the CR: the flat `cpu`,
+`memory` and `home` keys plus the nested `sidecars: {cpu, memory}`, all
+quantities as strings. In this block only, an **empty string means "no
+cap"** (the policy editor's scaffold renders `cpu: ""`), and a negative
+`sidecars` value is refused with 400. Everywhere else, `aggregate`
+included, an empty quantity is a **400**. `GET /api/v1/me/quota` keeps a
+flat `perWorkspace` map of the desktop caps.
 
 ## Audit
 
-The api-server journals `workspace.created/denied/paused/resumed`,
+The api-server journals workspace events
+(`workspace.created/denied/paused/resumed/deleted`, plus
+`workspace.auto_paused` when the idle sweeper pauses one),
 `catalog.image_*` and `policy.*` events (who, what, when, which policy,
-client IP) in an **append-only** audit table. The operator emits
-Kubernetes Events for every admission decision and phase transition.
+client IP) in an **append-only** audit table. A session closed because
+its workspace was deleted outside the API is audited
+`session.orphan_ended` (see [Workspace deletion](workspace-deletion.md#sessions)).
+
+The operator emits Kubernetes Events on each Workspace for every
+admission decision and phase transition: `PolicyApplied` (admitted
+under a named policy) or the denial reason code, and
+`MaxLifetimeReached` when the policy's `maxLifetime` deletes it. The
+denial reason and message also land in the `Ready` condition.
