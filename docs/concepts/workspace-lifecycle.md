@@ -18,7 +18,7 @@ cards and by `kubectl get workspace`:
 | `Running` | desktop up and reachable | 1 replica, ready |
 | `Paused` | **user** paused it manually | scaled to 0 |
 | `Stopped` | **scheduled** downtime window | scaled to 0 |
-| `Failed` | admission/governance denial or crash | none/blocked |
+| `Failed` | admission/governance denial, or the desktop pod stuck in a container error (`CrashLoopBackOff`, `ImagePullBackOff`, eviction…) — recovers to `Provisioning`/`Running` on its own once the pod comes up | none/blocked |
 | `Terminating` | being deleted | tearing down |
 
 `Paused` and `Stopped` share the same scale-to-0 mechanism; they only
@@ -31,8 +31,12 @@ offer the right action (resume vs "next uptime at …").
 
 | Type | True when |
 |---|---|
-| `Ready` | the workload reports ready — carries admission denial reasons (`ImageNotInCatalog`, `QuotaExceeded`, …) when it is `False` |
-| `ConnectionReady` | the desktop server **accepts TCP connections** on the default protocol port. Pod readiness proves the container runs; this proves the desktop actually listens. |
+| `Ready` | the workload reports ready — when `False`, its reason is `Provisioning`, `Paused`, an admission denial code (`ImageNotInCatalog`, `QuotaExceeded`, `PullSecretMissing`, …) or the kubelet's container error reason verbatim (`CrashLoopBackOff`, `ImagePullBackOff`, `ErrImagePull`, `CreateContainerConfigError`, `Evicted`, …), with the last exit code and termination reason (such as `OOMKilled`) in the message when the container crashed |
+| `ConnectionReady` | the desktop server **accepts TCP connections** on the default protocol port. Pod readiness proves the container runs; this proves the desktop actually listens. Reasons: `DesktopListening`, `DesktopNotListening` (the pod is ready but the port refuses connections), `DesktopDown` (the workload is not ready) |
+
+`WorkspaceTemplate` and `WorkspacePolicy` have no status by design: the
+admission webhook validates both, so there is nothing left to report
+once they are accepted.
 
 The operator also emits Kubernetes **Events** on the Workspace at every
 phase transition and admission decision. The portal aggregates them
@@ -55,6 +59,8 @@ workspace) unblocks it. The flip side: a workspace can be **created
 paused** and take no running slot until its first resume.
 
 - **Deployment / StatefulSet**: `spec.replicas` patched 0 ⇄ 1 in place.
+  The Service is kept across pause (stable in-cluster DNS name; it has
+  no endpoints while scaled to 0).
 - **Bare Pod** (legacy workload kind): deleted on pause, recreated from
   the same home PVC on resume — equivalent for the user, state lives on
   the PVC.
@@ -111,3 +117,8 @@ boundary immediately: the operator applies the pending pod template
 mid-session (the old pod stops before the new one starts) and emits a
 `WorkloadReloaded` event. A reload is not a pause/resume — it never
 shifts the schedule arbitration above.
+
+Over the API it is `POST /api/v1/workspaces/{id}/reload`. It only
+applies to a `Running` workspace and answers **409** otherwise (a
+workspace that is down picks the change up when it next starts). A
+reload with nothing pending is consumed silently.
