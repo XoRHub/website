@@ -1,0 +1,40 @@
+# Helm ownership markers: label only, annotation only, none.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspacePolicy
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: waas-0.7.0
+  name: default
+  namespace: waas
+spec:
+  priority: 0
+---
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  annotations:
+    meta.helm.sh/release-name: my-templates
+    meta.helm.sh/release-namespace: platform
+  name: ubuntu
+  namespace: waas
+spec:
+  displayName: Ubuntu
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901
+---
+apiVersion: waas.xorhub.io/v1alpha1
+kind: Workspace
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: kustomize
+  name: ws-dave1
+  namespace: waas
+spec:
+  owner: dave
+  templateRef: ubuntu
+  workloadName: dave-box

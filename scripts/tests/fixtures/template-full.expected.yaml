@@ -1,0 +1,48 @@
+apiVersion: waas.xorhub.io/v1alpha2
+kind: WorkspaceTemplate
+metadata:
+  annotations:
+    team.example.com/contact: desktop-team
+  labels:
+    team.example.com/tier: gold
+  name: kasm-terminal
+  namespace: waas
+spec:
+  description: KasmVNC terminal with a backed-up home
+  displayName: Kasm terminal
+  homeVolume:
+    mountPath: /home/kasm-user
+    volumeClaimTemplate:
+      metadata:
+        labels:
+          recurring-job.longhorn.io/backup: enabled
+        annotations:
+          backup.example.com/schedule: nightly
+      spec:
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 30Gi
+  image: docker.io/kasmweb/terminal:1.19.0
+  os: linux
+  protocols:
+  - default: true
+    name: kasmvnc
+    port: 6901
+    config: |
+      desktop:
+        resolution:
+          width: 1920
+          height: 1080
+      network:
+        udp:
+          public_ip: auto
+    options:
+      showSidebar: 'true'
+  resources:
+    limits:
+      cpu: '2'
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi

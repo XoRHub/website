@@ -1,0 +1,20 @@
+# kasmvncConfig and kasmvncShowSidebar on a template with no kasmvnc
+# entry (storable while the 0.7 webhook was off): no place for them in 0.8.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: vnc-with-kasm-leftovers
+  namespace: waas
+spec:
+  displayName: VNC with KasmVNC leftovers
+  homeMountPath: /home/waas_user
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  kasmvncConfig: |
+    desktop:
+      allow_resize: false
+  kasmvncShowSidebar: true
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901

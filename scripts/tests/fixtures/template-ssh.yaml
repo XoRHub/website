@@ -1,0 +1,17 @@
+# ssh is not an in-cluster protocol (only stored under a schema older
+# than 0.7.0's, which already refused it).
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: with-ssh
+  namespace: waas
+spec:
+  displayName: VNC and SSH
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901
+  - name: ssh
+    port: 22

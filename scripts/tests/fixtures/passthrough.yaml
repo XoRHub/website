@@ -1,0 +1,23 @@
+# Already-converted and non-WaaS objects pass through untouched.
+apiVersion: waas.xorhub.io/v1alpha2
+kind: WorkspaceTemplate
+metadata:
+  name: already-v1alpha2
+  namespace: waas
+spec:
+  displayName: Already v1alpha2
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  protocols:
+  - default: true
+    name: vnc
+    port: 5901
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unrelated
+  namespace: waas
+  uid: 0f0e0d0c-0b0a-4909-8807-060504030201
+data:
+  key: value

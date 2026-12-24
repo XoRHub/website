@@ -1,0 +1,18 @@
+# A Workspace the api-server marked for deletion with its home volume:
+# deleting it at migration step 4 would delete the home.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: Workspace
+metadata:
+  annotations:
+    waas.xorhub.io/delete-home: "true"
+    waas.xorhub.io/username: carol
+  finalizers:
+  - waas.xorhub.io/teardown
+  name: ws-carol1
+  namespace: waas
+  uid: 7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f
+spec:
+  owner: 3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f
+  targetNamespace: waas-carol
+  templateRef: ubuntu-desktop
+  workloadName: carol-box

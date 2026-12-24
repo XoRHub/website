@@ -1,0 +1,15 @@
+# kasmvnc template relying on the 0.7 default home path (/home/waas_user);
+# 0.8 defaults a kasmvnc template to /home/kasm-user.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: kasm-default-home
+  namespace: waas
+spec:
+  displayName: Kasm default home
+  image: docker.io/kasmweb/terminal:1.19.0
+  os: linux
+  protocols:
+  - default: true
+    name: kasmvnc
+    port: 6901

@@ -1,0 +1,31 @@
+# Pre-protocols templates: 0.7 synthesized one entry from os and port.
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: legacy-linux
+  namespace: waas
+spec:
+  displayName: Legacy Linux
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+---
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: legacy-windows
+  namespace: waas
+spec:
+  displayName: Legacy Windows
+  image: registry.example.com/vms/windows-11:2026.09
+  os: windows
+---
+apiVersion: waas.xorhub.io/v1alpha1
+kind: WorkspaceTemplate
+metadata:
+  name: legacy-linux-port
+  namespace: waas
+spec:
+  displayName: Legacy Linux, custom port
+  image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+  os: linux
+  port: 5911

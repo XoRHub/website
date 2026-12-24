@@ -1,0 +1,130 @@
+apiVersion: v1
+items:
+- apiVersion: waas.xorhub.io/v1alpha1
+  kind: WorkspaceImage
+  metadata:
+    annotations:
+      meta.helm.sh/release-name: waas
+      meta.helm.sh/release-namespace: waas
+    creationTimestamp: "2026-09-02T08:14:03Z"
+    generation: 1
+    labels:
+      app.kubernetes.io/managed-by: Helm
+    name: xorhub-images
+    namespace: waas
+    resourceVersion: "18734"
+    uid: 6f0b3c1e-61a4-4d55-9a0e-2a8f2b1d7c11
+  spec:
+    catalog:
+      from:
+        url: https://xorhub.github.io/waas-workspace-images/catalog.json
+    displayName: XoRHub workspace images
+    enabled: true
+    protocols:
+    - vnc
+    registry: ghcr.io/xorhub/waas-workspace-images
+    tagPolicy: tag
+  status:
+    catalog:
+      lastSyncTime: "2026-12-20T10:00:00Z"
+      source: Fetched
+- apiVersion: waas.xorhub.io/v1alpha1
+  kind: WorkspacePolicy
+  metadata:
+    annotations:
+      kubectl.kubernetes.io/last-applied-configuration: |
+        {"apiVersion":"waas.xorhub.io/v1alpha1","kind":"WorkspacePolicy","metadata":{"annotations":{},"name":"default","namespace":"waas"},"spec":{"limits":{"maxWorkspaces":2}}}
+    creationTimestamp: "2026-09-02T08:14:03Z"
+    generation: 3
+    name: default
+    namespace: waas
+    resourceVersion: "20911"
+    uid: 0c7d5f5e-7f5b-4f0f-8d0e-0d4e3b9a2c42
+  spec:
+    clipboard:
+      copyFromWorkspace: false
+    limits:
+      maxWorkspaces: 2
+      perWorkspace:
+        cpu: "2"
+        home: 20Gi
+        memory: 4Gi
+    priority: 0
+- apiVersion: waas.xorhub.io/v1alpha1
+  kind: WorkspaceTemplate
+  metadata:
+    creationTimestamp: "2026-09-03T09:00:00Z"
+    generation: 2
+    managedFields:
+    - apiVersion: waas.xorhub.io/v1alpha1
+      fieldsType: FieldsV1
+      fieldsV1:
+        f:spec:
+          f:displayName: {}
+      manager: waas-api-server
+      operation: Update
+      time: "2026-09-03T09:00:00Z"
+    name: ubuntu-desktop
+    namespace: waas
+    resourceVersion: "21004"
+    uid: 3a2b8f6e-1c3d-4e5f-8a9b-0c1d2e3f4a5b
+  spec:
+    displayName: Ubuntu desktop
+    homeSize: 20Gi
+    image: ghcr.io/xorhub/waas-workspace-images/ubuntu-desktop-noble:0.6.1
+    os: linux
+    placement:
+      cleanup: DeleteWhenEmpty
+      namespace: waas-{user}
+    protocols:
+    - default: true
+      name: vnc
+      port: 5901
+    storageClassName: longhorn
+- apiVersion: waas.xorhub.io/v1alpha1
+  kind: Workspace
+  metadata:
+    annotations:
+      waas.xorhub.io/groups: devs,admins
+      waas.xorhub.io/manual-state-at: "2026-12-19T17:42:10Z"
+      waas.xorhub.io/role: user
+      waas.xorhub.io/username: alice
+    creationTimestamp: "2026-09-04T07:30:00Z"
+    finalizers:
+    - waas.xorhub.io/teardown
+    generation: 5
+    labels:
+      waas.xorhub.io/owner: 8d3c1f8e-5a2b-4c6d-9e0f-1a2b3c4d5e6f
+    name: ws-7k2pq
+    namespace: waas
+    resourceVersion: "35120"
+    uid: 9e8d7c6b-5a49-4382-a1b0-c9d8e7f6a5b4
+  spec:
+    displayName: Alice dev box
+    owner: 8d3c1f8e-5a2b-4c6d-9e0f-1a2b3c4d5e6f
+    paused: true
+    targetNamespace: waas-alice
+    templateRef: ubuntu-desktop
+    workloadName: alice-dev-box
+  status:
+    address: alice-dev-box.waas-alice.svc
+    conditions:
+    - lastTransitionTime: "2026-12-19T17:42:12Z"
+      message: workspace paused
+      observedGeneration: 5
+      reason: Paused
+      status: "False"
+      type: Ready
+    observedGeneration: 5
+    os: linux
+    phase: Stopped
+    port: 5901
+    protocol: vnc
+    protocols:
+    - default: true
+      name: vnc
+      port: 5901
+    pvcName: alice-dev-box-home
+kind: List
+metadata:
+  resourceVersion: ""

@@ -15,6 +15,10 @@ docs/reference/crds/workspacepolicy.mdx
 docs/reference/crds/workspaceimage.mdx
 docs/reference/crds/_data/
 
+# Python bytecode (scripts/waas-migrate-0.8.py and its tests)
+__pycache__/
+*.pyc
+
 # Misc
 .DS_Store
 npm-debug.log*
