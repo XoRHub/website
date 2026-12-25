@@ -184,12 +184,12 @@ not have is admitted, then goes `Failed` with the denial reason.
 
 ```yaml
 operator:
-  kasmvncSidecar:
+  agent:
     enabled: true        # false = no sidecar: kasmvnc file transfer and audio unavailable
     maxUploadSize: 1Gi   # integer + binary suffix (Ki/Mi/Gi); larger uploads answer 413
 ```
 
-The operator injects the `kasmvnc-sidecar` container next to every
+The operator injects the `waas-agent` container next to every
 kasmvnc desktop (see [KasmVNC sessions](../concepts/kasmvnc.md)).
 `maxUploadSize` is the largest upload request it accepts. Changing it
 edits the sidecar's env, so running kasmvnc workspaces show as drifted

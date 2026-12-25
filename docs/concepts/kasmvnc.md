@@ -1,7 +1,7 @@
 ---
 sidebar_position: 8
 title: KasmVNC sessions
-description: What a KasmVNC session gives users — Files, audio, quality presets, reconnection — and how the kasmvnc-sidecar and the policy fields behind it fit together.
+description: What a KasmVNC session gives users — Files, audio, quality presets, reconnection — and how the waas-agent and the policy fields behind it fit together.
 ---
 
 # KasmVNC sessions
@@ -97,10 +97,10 @@ below provides both.
   frozen) fails its reconnect once the token has expired, and Retry is
   the way back.
 
-## The kasmvnc-sidecar
+## The waas-agent
 
 Files and audio are not built into KasmVNC. The operator adds an extra
-container, **`kasmvnc-sidecar`**, to every kasmvnc workload. It mounts
+container, the **`waas-agent`** sidecar, to every kasmvnc workload. It mounts
 the same home volume and hosts the file routes and a PulseAudio daemon
 the desktop plays into. The portal never talks to it directly: every
 request goes through the platform proxy, which checks the user's grant
@@ -110,12 +110,12 @@ first.
 flowchart LR
     B[Browser<br/>session menu] --> W[wwt proxy<br/><i>checks the grant</i>]
     W --> D[Desktop container<br/>KasmVNC]
-    W --> S[kasmvnc-sidecar<br/>files · audio]
+    W --> S[waas-agent<br/>files · audio]
     S --- H[(Home volume)]
     D --- H
 ```
 
-- **Image**: `<image.registry>/kasmvnc-sidecar:<tag>`, the same tag as
+- **Image**: `<image.registry>/waas-agent:<tag>`, the same tag as
   the other components.
 - **Resources**: requests `20m` CPU / `32Mi` memory, limits `500m` CPU /
   `128Mi` memory. Not a chart value.
@@ -123,7 +123,7 @@ flowchart LR
   and the namespace ResourceQuota, but not toward `perWorkspace` or the
   image's min/max. See
   [Governance](governance.md#sidecar-and-resource-limits).
-- **Switch**: `operator.kasmvncSidecar.enabled: false` removes it. The
+- **Switch**: `operator.agent.enabled: false` removes it. The
   Files section then answers 503 and audio reads "not available" (the
   portal text suggests restarting the workspace, which only helps while
   the sidecar is enabled). A
@@ -226,7 +226,7 @@ certificate, so the platform proxy (wwt) connects to it **without
 verifying the certificate**. The hop is pod-to-pod inside the cluster,
 behind the workspace namespace's
 [NetworkPolicy](placement.md#what-desktops-can-reach-the-waas-default-ingress-policy).
-The hop to the kasmvnc-sidecar is plain HTTP, pod to pod. This is a
+The hop to the waas-agent is plain HTTP, pod to pod. This is a
 known limitation.
 
 ### Session tokens and the reconnect grace
@@ -277,5 +277,5 @@ KasmVNC is GPL-2.0. Running it, commercially included, carries no
 obligation: the GPL restricts distribution, and WaaS neither
 redistributes nor modifies the `kasmweb/*` images. The Kasm Workspaces
 platform is proprietary: **never install a Kasm agent** in these
-images. WaaS needs none (files and audio come from the kasmvnc-sidecar)
+images. WaaS needs none (files and audio come from the waas-agent)
 and the agent is what would fall under Kasm's license.

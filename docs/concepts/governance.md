@@ -188,12 +188,12 @@ container** alone — what the portal's sizing sliders set. `aggregate` and
 the portal's "used" numbers count the **whole pod**.
 
 On a `kasmvnc` workspace the difference is the
-[`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container: its limits
+[`waas-agent`](kasmvnc.md#the-waas-agent) container: its limits
 count toward `aggregate` and toward the namespace ResourceQuota that an
 `aggregate` cap renders, but **not** toward `perWorkspace` or the image's
 min/max. A desktop sized at the slider's maximum is therefore not denied
 for the sidecar's share. The policy check counts the sidecar even where it is not injected
-(`operator.kasmvncSidecar.enabled: false`, or a template without
+(`operator.agent.enabled: false`, or a template without
 `VNC_PW`), so those numbers stay identical everywhere and err on the safe
 side. The namespace ResourceQuota only sees containers that exist.
 
@@ -201,7 +201,7 @@ A template's own [sidecars and init
 containers](templates-and-protocols.md#sidecars-and-init-containers)
 count the same way: toward `aggregate`, never toward the desktop
 bounds. In the aggregate they weigh what Kubernetes charges the pod:
-`max(desktop + kasmvnc-sidecar + sidecars + restartable init containers,
+`max(desktop + waas-agent + sidecars + restartable init containers,
 largest run-to-completion init container)`. Init containers that run to
 completion run one at a time, so only the largest counts. The sidecars
 cap below weighs the template's containers alone:
@@ -232,7 +232,7 @@ Sidecars at 400m with an 800m init container weigh 800m (denied under a
 - **Zero is a real cap**: `sidecars: {cpu: "0"}` admits no template
   whose sidecars or init containers have a cpu limit above 0 (a template
   without any still passes).
-- The `kasmvnc-sidecar` the operator injects is **not** counted here —
+- The `waas-agent` the operator injects is **not** counted here —
   it is the platform's, not the template author's (it still counts in
   `aggregate`).
 - Exceeding it denies the workspace `[ResourcesOutOfBounds]`, for
