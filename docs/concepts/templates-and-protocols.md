@@ -43,20 +43,20 @@ running workspaces — the new kind applies at the next provisioning.
 
 A template may add its own containers to the desktop pod:
 `workload.sidecars` run next to the desktop (after the operator's own,
-such as the `kasmvnc-sidecar`), `workload.initContainers` run before it.
+such as the `waas-agent`), `workload.initContainers` run before it.
 Both are plain Kubernetes containers, passed to the pod as written
 (full example in [Example manifests](../guides/examples.md#workspacetemplate--sidecar-and-init-container)).
 
 The admission webhook (and the REST API, as `400`s) refuses:
 
 - a name that is not a DNS label, is used twice across both lists, or is
-  reserved (`desktop`, `kasmvnc-sidecar`); a container without an image;
+  reserved (`desktop`, `waas-agent`); a container without an image;
 - a `volumeMounts` or `volumeDevices` entry naming a volume that is
   neither in `workload.volumes` nor `home` (the workspace's home
   volume); the same `mountPath` twice in one container;
 - a `containerPort` the pod already holds (one network namespace): a
   protocol port, the audio port 4713 when `exposeAudioPort` is set, the
-  kasmvnc sidecar's 4800 on a kasmvnc template, or a port of another
+  waas-agent's 4800 on a kasmvnc template, or a port of another
   sidecar; a `hostPort` used twice. An init container's ports are only
   checked when it is restartable (`restartPolicy: Always`), and only
   declared ports are known;
@@ -125,7 +125,7 @@ What the template author takes on:
   keys and unknown container fields); it is disabled on Windows
   templates. The templates list shows a **footprint badge**: what runs
   next to the desktop for the workspace's whole life (sidecars,
-  restartable init containers, the `kasmvnc-sidecar`), from their
+  restartable init containers, the `waas-agent`), from their
   limits. Run-to-completion init containers are not counted, and no
   policy bound is compared. Warnings returned by a save are shown above
   the template list. The create dialog subtracts the same overhead
@@ -315,7 +315,7 @@ spec:
   pair); a template where no protocol has a default user (`rdp` only) is
   refused.
 - **`uid` / `gid`** (1 to 2147483647) replace only the
-  [`kasmvnc-sidecar`](kasmvnc.md#the-kasmvnc-sidecar) container's
+  [`waas-agent`](kasmvnc.md#the-waas-agent) container's
   `1000`/`1000` fallback identity. Precedence, highest first: the
   desktop container's `securityContext.runAsUser`/`runAsGroup`, then the
   pod's `podSecurityContext` ones (in each, a workspace override
@@ -324,7 +324,7 @@ spec:
   desktop container or the pod: the image's own `USER` still decides
   who the desktop runs as, so state what the image actually does
   (otherwise uploads land under the wrong owner and the sidecar's audio
-  socket is unreachable). Only the kasmvnc sidecar reads them, so a
+  socket is unreachable). Only the `waas-agent` of the `kasmvnc` protocol reads them, so a
   template without a `kasmvnc` entry that sets them is refused.
 
 A changed `uid`/`gid` rolls kasmvnc workspaces at their next resume or reload; a

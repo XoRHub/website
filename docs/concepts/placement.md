@@ -244,7 +244,7 @@ Despite its name, it shapes both directions:
   namespace — that's where guacd/wwt run, and they need to reach the
   desktops — and only on the TCP ports the workspace Services of the
   namespace expose (protocol ports, the PulseAudio port when a template
-  exposes it, the kasmvnc sidecar port).
+  exposes it, the waas-agent port).
 - **Egress**: **default-deny** as well. DNS (53 UDP+TCP, any
   destination) is always allowed — a desktop that cannot resolve is a
   broken desktop — then the public internet minus

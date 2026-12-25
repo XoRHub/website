@@ -82,6 +82,23 @@ The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
 the same tag as the other components: if you mirror images (for an
 air-gapped install, for example), mirror it too.
 
+Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
+**`waas-agent`**. This is a breaking change:
+
+- The chart values `operator.kasmvncSidecar.*` are now `operator.agent.*`
+  (same sub-keys), and the operator envs `WAAS_KASMVNC_SIDECAR_*` are now
+  `WAAS_AGENT_*`. The chart refuses to render while the old values key is
+  still set.
+- `helm upgrade --reuse-values` carries the previous chart's defaults over,
+  so it trips that refusal even if you never set the key: use
+  `--reset-then-reuse-values` instead. If you did set the old key, move it to
+  `operator.agent` and add `--set operator.kasmvncSidecar=null`.
+- The container name `waas-agent` is now reserved: rename any container of
+  that name declared by a template before upgrading.
+- Upgrade the app along with the chart: an operator older than 0.9.0 ignores
+  the new envs and silently runs without the agent.
+- If you mirror images, mirror `<image.registry>/waas-agent:<tag>`.
+
 ## Uninstall
 
 ```sh
