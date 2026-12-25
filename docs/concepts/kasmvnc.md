@@ -62,7 +62,9 @@ hidden.
   upload into one lands on the home volume, hidden behind the mount in
   the desktop.
 
-The upload cap is a chart value, see
+The upload cap is the template's (`agent.files.maxUploadSize`, see
+[Configuring the agent](#configuring-the-agent)), and your ingress must
+accept bodies of the same size, see
 [Configuration](../installation/configuration.md#kasmvnc-uploads).
 
 ### Audio
@@ -100,7 +102,8 @@ below provides both.
 ## The waas-agent
 
 Files and audio are not built into KasmVNC. The operator adds an extra
-container, the **`waas-agent`** sidecar, to every kasmvnc workload. It mounts
+container, the **`waas-agent`** sidecar, to a kasmvnc workload, unless its
+template turns it off. It mounts
 the same home volume and hosts the file routes and a PulseAudio daemon
 the desktop plays into. The portal never talks to it directly: every
 request goes through the platform proxy, which checks the user's grant
@@ -117,18 +120,17 @@ flowchart LR
 
 - **Image**: `<image.registry>/waas-agent:<tag>`, the same tag as
   the other components.
-- **Resources**: requests `20m` CPU / `32Mi` memory, limits `500m` CPU /
-  `128Mi` memory. Not a chart value.
+- **Configuration**: per template, on the kasmvnc protocol entry. See
+  [Configuring the agent](#configuring-the-agent) below.
 - **Quotas**: its limits count toward the policy's `limits.aggregate`
-  and the namespace ResourceQuota, but not toward `perWorkspace` or the
-  image's min/max. See
+  and the namespace ResourceQuota, but not toward the desktop's
+  `perWorkspace` cpu and memory or the image's min/max. Once the template
+  sets `agent.resources`, they also count toward
+  `limits.perWorkspace.sidecars`. See
   [Governance](governance.md#sidecar-and-resource-limits).
-- **Switch**: `operator.agent.enabled: false` removes it. The
-  Files section then answers 503 and audio reads "not available" (the
-  portal text suggests restarting the workspace, which only helps while
-  the sidecar is enabled). A
-  kasmvnc template whose desktop has no `VNC_PW` env gets no sidecar
-  either.
+- **No `VNC_PW`, no agent**: a kasmvnc template whose desktop has no
+  `VNC_PW` env gets no sidecar. The Files section then answers 503 and
+  audio reads "not available".
 - **Identity**: it runs as the desktop's uid/gid when the security
   contexts set them, else as the template's `imageProfile.uid`/`gid`,
   else `1000`/`1000` (see
@@ -137,9 +139,56 @@ flowchart LR
   already-running kasmvnc workspace at its next scale-up (pause and
   resume, or a reload). Until then the workspace shows as drifted and
   Files says file transfer is not available yet. This is not a one-off:
-  every platform release changes the sidecar's image tag, and a
-  `maxUploadSize` change edits its env, so either one shows running
-  kasmvnc workspaces as drifted again until their next scale-up.
+  every platform release changes the sidecar's image tag, and a change
+  of the template's `agent` block edits the pod, so either one shows
+  running kasmvnc workspaces as drifted again until their next scale-up.
+
+### Configuring the agent {#configuring-the-agent}
+
+The agent is configured on the template, in the `agent` block of the
+protocol entry. Every field is optional; without the block the agent
+runs with its defaults.
+
+```yaml
+apiVersion: waas.xorhub.io/v1alpha2
+kind: WorkspaceTemplate
+spec:
+  protocols:
+    - name: kasmvnc
+      port: 6901
+      agent:
+        enabled: true # default; false = no agent on these workspaces
+        resources: # merged key by key over the defaults
+          limits:
+            memory: 256Mi
+        files:
+          maxUploadSize: 1Gi # default; larger uploads answer 413
+```
+
+- **`enabled`**: `false` removes the agent from the template's
+  workspaces: no container, no Service port. File transfer and audio
+  are then unavailable **whatever the policy grants**, and the session
+  menu no longer shows them. Printing is unaffected: it follows the
+  policy's `fileTransfer.download` on the desktop itself.
+- **`resources`**: defaults are requests `20m` CPU / `32Mi` memory and
+  limits `500m` CPU / `128Mi` memory. Only the keys you set replace
+  them, and only `cpu` and `memory` are accepted. A request above its
+  limit is refused (set
+  `limits.memory: 256Mi` before `requests.memory: 200Mi` can pass), and
+  the cpu and memory limits must stay positive. Once you set
+  `resources`, the agent's limits also count in the policy's
+  [`limits.perWorkspace.sidecars`](governance.md#sidecars-cap).
+- **`files.maxUploadSize`**: the largest upload the agent accepts, a
+  Kubernetes quantity (`500Mi`, `5Gi`), `1Gi` by default. It is a whole
+  number of bytes, at least `1Ki`: `500m`, half a byte, is refused. Your
+  ingress
+  or gateway must accept bodies of the same size: see
+  [Upload size and the ingress](../installation/configuration.md#kasmvnc-uploads).
+- The block is only valid on a protocol that has an agent (`kasmvnc`
+  today): it is refused on `vnc`, `rdp` and `selkies`.
+
+In the portal, the template dialog's **Protocols** tab shows these
+settings in a **WaaS agent** block for a kasmvnc entry.
 
 ## Printing and watermark
 

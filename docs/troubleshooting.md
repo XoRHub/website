@@ -207,21 +207,22 @@ silently. See
 
 How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
 
-- **Upload fails with 413**: the file is over
-  `operator.agent.maxUploadSize` (1Gi by default), or over your
-  ingress controller's body limit. The chart sets that limit for
-  ingress-nginx only; with another controller, raise its limit to match,
-  see [Configuration](installation/configuration#kasmvnc-uploads).
+- **Upload fails with 413**: the file is over the template's
+  `agent.files.maxUploadSize` (1Gi by default), or over your ingress
+  controller's body limit (1m by default on ingress-nginx). The chart
+  sets no body limit: raise your controller's to match, see
+  [Configuration](installation/configuration#kasmvnc-uploads).
 - **Upload reads "Could not reach the workspace files"**: the portal shows
   this for any failure it has no specific message for, notably a full
   home volume or a multi-file upload that failed midway. Free some space
   in the home volume; files already stored stay in `~/Uploads`.
-- **Files shows 503 or "not available"**: the `waas-agent` is off
-  (`operator.agent.enabled: false`) or not in the pod yet. On a
-  workspace that was running when the sidecar arrived, it appears at the
-  next scale-up: pause and resume it. The portal's "restart it to enable
-  it" only helps while the sidecar is enabled; with
-  `enabled: false` the message stays.
+- **Files shows 503 or "not available"**: the `waas-agent` is not in
+  the pod yet. On a workspace that was running when the sidecar arrived,
+  it appears at the next scale-up: pause and resume it.
+- **Files and audio are missing from the session menu although the
+  policy grants them**: the template turns the agent off
+  (`agent.enabled: false` on its kasmvnc entry, see
+  [Configuring the agent](concepts/kasmvnc.md#configuring-the-agent)).
 - **The microphone toggle fails**: the browser only captures audio on
   HTTPS. A plain-HTTP deployment has no microphone, and a refused
   permission or a missing device reads the same.
