@@ -197,10 +197,25 @@ plane depends on them:
 - `SELKIES_CLIPBOARD_ENABLED` (the legacy clipboard name);
 - `SELKIES_ENABLE_BASIC_AUTH` (turning it off would open the desktop);
 - `SUBFOLDER` and `SELKIES_SUBFOLDER` (the platform serves the client
-  under its own path).
+  under its own path);
+- `SELKIES_BASIC_AUTH_PASSWORD` (Selkies reads it before `PASSWORD`, so
+  the generated password the platform presents would be refused);
+- `SELKIES_MASTER_TOKEN` (it switches Selkies to secure mode, where the
+  WebSocket handshake needs a session token the platform does not have);
+- `SELKIES_ENABLE_HTTPS` (port 3000 would then serve HTTPS, and the
+  platform speaks plain HTTP to it).
+
+The last three do not widen anyone's rights: they make the connection
+fail. They were measured on `lscr.io/linuxserver/webtop:ubuntu-xfce`
+next to the generated `PASSWORD`.
 
 Every other Selkies or linuxserver.io variable (`PUID`, `TZ`,
-`SELKIES_ENCODER`, …) is the template's to set.
+`SELKIES_ENCODER`, …) is the template's to set. That includes
+`CUSTOM_USER` (declare a non-default user in the image profile `user`
+too) and the port variables (`CUSTOM_PORT`, `CUSTOM_HTTPS_PORT`,
+`SELKIES_PORT`), as long as the entry's `port` follows. A workspace
+override that names one of the variables above is not refused: it is
+dropped when the pod is built.
 
 ## Hardening
 
