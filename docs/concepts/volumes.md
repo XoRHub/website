@@ -193,10 +193,16 @@ and a template that relied on a static `selector` pool sees its new PVCs
 stay `Pending`.
 
 The template editor has controls for the size, the storage class, the
-mount path and the claim's labels and annotations. The other claim
-fields (`accessModes`, `volumeName`, `selector`, `dataSource`, …) have
-none: set them with `kubectl`, GitOps or the API. The editor sends the
-block back whole, so they survive a portal edit.
+mount path and the claim's labels and annotations. Its **Home volume**
+tab (persistent home only) also edits the whole claim `spec` as YAML,
+for `accessModes`, `volumeName`, `selector`, `dataSource` and the rest.
+The size and storage class there are the same values as in the General
+tab, and both sides stay in step. The YAML is passed through as written
+and the rules above still apply, with two exceptions: a field that is not
+part of a `PersistentVolumeClaimSpec` is refused, and an empty
+`storageClassName` counts as unset. A storage request must be greater
+than zero. YAML that does not parse to a mapping blocks the save. Editing the size or the storage class in the General
+tab rewrites the YAML, dropping its comments. Comments are never stored.
 
 ### Claim labels and annotations
 
