@@ -110,8 +110,8 @@ To alert on policy refusals, use
 
 | Metric | Type | Meaning |
 | ------ | ---- | ------- |
-| `waas_wwt_active_tunnels{protocol}` | gauge | Live desktop streams: `guacd` (VNC, RDP, SSH tunnels) and `kasmvnc` (desktop streams; page and asset requests do not count). |
-| `waas_wwt_proxied_bytes_total{direction}` | counter | Bytes relayed through guacd tunnels, `to_browser` or `to_desktop`. KasmVNC traffic is not counted. |
+| `waas_wwt_active_tunnels{protocol}` | gauge | Live desktop streams: `guacd` (VNC, RDP, SSH tunnels) `kasmvnc` and `selkies` (desktop streams; page and asset requests do not count). |
+| `waas_wwt_proxied_bytes_total{direction}` | counter | Bytes relayed through guacd tunnels, `to_browser` or `to_desktop`. KasmVNC and Selkies traffic is not counted. |
 | `waas_wwt_token_validation_failures_total` | counter | Connection tokens rejected. A spike points at a token TTL misconfiguration or forged tokens. |
 | `waas_wwt_clipboard_blocked_total{direction}` | counter | Clipboard streams the proxy dropped (policy, connection parameters or the session-menu toggle), `copy` (workspace to browser) or `paste` (browser to workspace). |
 

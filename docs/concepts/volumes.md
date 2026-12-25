@@ -7,8 +7,8 @@ description: Home volume retention, reuse and storage quotas.
 # Volumes
 
 Every workspace gets a **home volume** — a PVC mounted at the desktop
-user's home directory (default `/home/waas_user`, or `/home/kasm-user`
-on a `kasmvnc` template; configurable per template via
+user's home directory (default `/home/waas_user`, `/home/kasm-user`
+on a `kasmvnc` template or `/config` on a `selkies` one; configurable per template via
 `spec.homeVolume.mountPath`). It is the only thing that survives
 pod restarts, pauses, image changes… and, by default, workspace
 deletion.
@@ -96,7 +96,7 @@ the home and the claim new volumes are created from:
 ```yaml
 spec:
   homeVolume:
-    mountPath: /home/waas_user        # default: /home/kasm-user on a kasmvnc template, /home/waas_user otherwise
+    mountPath: /home/waas_user        # default: /home/kasm-user (kasmvnc), /config (selkies), /home/waas_user otherwise
     volumeClaimTemplate:
       metadata:                       # labels and annotations only
         labels:

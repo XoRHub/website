@@ -124,7 +124,7 @@ spec:
 ```
 
 :::note Which protocol names are accepted
-`protocols[].name` is `vnc` or `kasmvnc` on an `os: linux` template.
+`protocols[].name` is `vnc`, `kasmvnc` or `selkies` on an `os: linux` template.
 `rdp` is reserved for `os: windows` templates (KubeVirt VMs — **Not
 Implemented Yet**) and denied at admission on a linux one; `ssh` is not
 an in-cluster protocol at all — it belongs to
@@ -247,10 +247,10 @@ spec:
   clipboard:
     copyFromWorkspace: true
     pasteToWorkspace: false         # no pasting INTO the workspace
-  fileTransfer:                     # kasmvnc only; absent = denied
+  fileTransfer:                     # kasmvnc/selkies; absent = denied
     upload: true
     download: false                 # download also enables printing
-  audio:                            # kasmvnc only; absent = denied
+  audio:                            # kasmvnc/selkies; absent = denied
     playback: true
     microphone: false
   watermark: "{user} %Y-%m-%d %H:%M"  # kasmvnc only; {user} = workspace owner

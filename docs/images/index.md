@@ -207,7 +207,9 @@ is the unified registry the platform itself syncs from,
 root is a browsable page of the images, and its JSON Schema is at
 [`/schema/v1.schema.json`](https://xorhub.github.io/waas-workspace-images/schema/v1.schema.json)).
 The optional upstream Kasm images come from the Kasm registry by
-default, see [Kasm catalog from the registry API](#kasm-registry-api).
+default, see [Kasm catalog from the registry API](#kasm-registry-api),
+and the experimental linuxserver.io Selkies desktops from
+[their own API](#linuxserver-registry-api).
 Roughly: OS desktops
 (Ubuntu/Debian/Fedora XFCE) and per-app images (Firefox, Chrome,
 LibreOffice, VS Code devtools, Hermes Agent) on amd64 + arm64.
@@ -237,8 +239,8 @@ and what happens when a sync fails in
 is no second filter to configure.
 
 The source is `spec.catalog.from`, exactly **one** of `url`,
-`configMapKeyRef`, `secretKeyRef` or `registryAPI`. `auth` only works
-with `from.url`.
+`configMapKeyRef`, `secretKeyRef` or `registryAPI` (`type: kasm` or
+`type: linuxserver`). `auth` only works with `from.url`.
 
 ### The WaaS images registry {#waas-images-registry}
 
@@ -349,6 +351,67 @@ to
 new CRDs before upgrading, see
 [Upgrade](../installation/index.md#upgrade).
 :::
+
+### linuxserver.io catalog from the images API {#linuxserver-registry-api}
+
+:::warning The linuxserver source is experimental
+`from.registryAPI: {type: linuxserver, url?, channel?}` and the
+[`selkies`](../concepts/selkies.md) protocol it feeds are
+**experimental**: images are picked by a heuristic over a third-party
+API, and both may change incompatibly. It is off by default.
+:::
+
+This source makes the api-server sync the Selkies desktops of
+`lscr.io/linuxserver/*` (such as `webtop`) from the linuxserver.io images
+API, converting its listing into catalog entries. The chart's
+`catalogs.linuxserver` bootstrap uses it
+([configuration](../installation/configuration.md#bootstrap-policies-and-catalogs)).
+
+- **Source.** `url` defaults to
+  `https://api.linuxserver.io/api/v1/images?include_config=true`. The
+  `include_config=true` query is required: without it the listing has no
+  ports, no image can pass the check below, and the sync fails with an
+  explicit error (`use include_config=true`) instead of emptying the
+  picker. A custom `url` (a mirror) is used as given, so it must keep
+  that query.
+- **Channel.** `channel` is the image **tag**: every entry is
+  `lscr.io/linuxserver/<name>:<channel>` (`ubuntu-xfce` for `webtop`,
+  for instance), `latest` when empty. An image that does not publish the
+  tag is skipped.
+- **Which images.** The API has no base-image field, so an image is
+  taken for a Selkies desktop when it exposes **both** ports `3000` and
+  `3001` (93 of 202 images when measured in December 2026). Web apps serving on `3000`
+  alone are skipped, as are deprecated and non-stable images. Nothing
+  guarantees a match is really Selkies-based: the `WorkspaceImage`'s
+  `protocols` and the policy stay the boundary, the catalog only decides
+  what the picker shows.
+- **What entries carry.** The image name title-cased as display name,
+  description, architectures, the `project_logo` as icon (kept only if
+  it is an `https` URL of at most 2048 bytes), and the image's documented env vars as
+  recommendation hints (name and description, **no default**: the
+  listing's value is a docker-compose example; `PUID`, `PGID` and `TZ`
+  are left out). No `versions[]` (the listing only names moving tags),
+  no profile, and categories are not stored yet.
+- **Tag policy.** The chart defaults `tagPolicy` to **`any`**: the images
+  are on moving tags, and `tag` refuses `latest`, which is the default
+  channel. To tighten it, pin `channel` (for example `ubuntu-xfce`) and
+  set `tagPolicy: tag`; only the images publishing that tag are then
+  offered. A hand-written `WorkspaceImage` without `tagPolicy` gets the
+  CRD default, `tag`, which with the default channel `latest` makes every
+  synced entry refused at workspace admission: a hand-written CR needs
+  `tagPolicy: any`, or a pinned `channel` together with `tag`.
+- **Approval is registry-wide.** The `WorkspaceImage` approves every
+  image under `lscr.io/linuxserver` its `tagPolicy` allows, not only the
+  ones the heuristic keeps. A policy whose `images` list restricts the
+  catalog **must name that `WorkspaceImage`** (`linuxserver` for the
+  chart bootstrap) to see them (an empty list sees everything).
+- **Trust and egress.** The listing is third-party and fetched
+  **unauthenticated**: TLS is the only integrity guarantee, acceptable
+  for display-only data. The api-server needs egress to
+  `api.linuxserver.io`, or to your mirror.
+- **Sizing.** A Selkies desktop needs more than the chart's default
+  policy limits (1 CPU / 1Gi per workspace): raise them for the users
+  who get these templates.
 
 ### Icons {#icons}
 

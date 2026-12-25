@@ -108,7 +108,9 @@ see [Volumes](../concepts/volumes.md) for the retention model.
   approves the official `ghcr.io/xorhub/waas-workspace-images` desktop images so the
   workspace picker is not empty on day one. `catalogs.kasm` (upstream
   `docker.io/kasmweb` images, experimental KasmVNC protocol — may be
-  removed at any time) exists too but is off by default.
+  removed at any time) exists too but is off by default, as does the
+  experimental `catalogs.linuxserver` (linuxserver.io Selkies desktops,
+  see [Configuration](configuration.md#bootstrap-policies-and-catalogs)).
 
 Continue with [Configuration](configuration.md) for the values worth
 reviewing before a real deployment, and

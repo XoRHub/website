@@ -23,6 +23,7 @@ const sidebars: SidebarsConfig = {
         'concepts/volumes',
         'concepts/workspace-deletion',
         'concepts/kasmvnc',
+        'concepts/selkies',
       ],
     },
     {

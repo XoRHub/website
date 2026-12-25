@@ -260,9 +260,11 @@ chain, what each browser allows and the behavior per protocol:
 
 ## File transfer, audio and watermark
 
-Three more policy fields, all aimed at the experimental KasmVNC
-protocol — the guacd protocols (vnc, rdp, ssh) have no file-transfer
-route and no microphone, and have no watermark.
+Three more policy fields, aimed at the experimental annex protocols —
+the guacd protocols (vnc, rdp, ssh) have no file-transfer route, no
+microphone and no watermark. `fileTransfer` and `audio` apply to
+`kasmvnc` and [`selkies`](selkies.md); the `watermark` to `kasmvnc`
+only (on Selkies it is unavailable and not applied).
 
 :::warning Absent does not mean the same thing everywhere
 An absent `clipboard` means **allowed**; an absent `fileTransfer` or
@@ -272,11 +274,12 @@ behavior before the fields existed.
 
 - **`fileTransfer`** (`upload`, `download`) gates the portal's Files
   section independently per direction. Listing needs either direction.
-  On KasmVNC, granting `download` also turns the printer service on
+  On KasmVNC and Selkies, granting `download` also turns printing on
   (print-to-PDF then download is the same egress class).
 - **`audio`** (`playback`, `microphone`) gates the session's sound per
   direction: the workspace's sound in the browser, and the browser's
-  microphone into the workspace. It is enforced on **KasmVNC only**: on
+  microphone into the workspace. It is enforced on **KasmVNC and Selkies only**
+  (on Selkies the microphone is off without playback): on
   the guacd protocols nothing applies the decision — `vnc` audio stays
   `enable-audio` plus the template's `exposeAudioPort`, and `rdp` audio
   plays unless `disable-audio` is set. A guacd session whose audio is
@@ -290,12 +293,18 @@ behavior before the fields existed.
   control characters are refused (the admin API answers 400). It is a
   soft control, rendered inside the user's own container.
 
-`fileTransfer` and `audio` are read from the connecting user's policy
-when the session starts and fail closed on a resolution error. The
-watermark and printing come instead from the **workspace owner's**
-policy, read by the operator at reconcile (printing follows the owner's
-`download` grant): two users opening the same workspace see the owner's
-watermark. If resolution fails there, there is simply no watermark.
+On **KasmVNC**, `fileTransfer` and `audio` are read from the
+connecting user's policy when the session starts and fail closed on a
+resolution error. The watermark and printing come instead from the
+**workspace owner's** policy, read by the operator at reconcile
+(printing follows the owner's `download` grant): two users opening the
+same workspace see the owner's watermark. If resolution fails there,
+there is simply no watermark.
+
+On **Selkies**, all of it (clipboard, file transfer, audio, printing)
+is baked into the desktop's environment by the operator from the
+**owner's** policy at reconcile, and everything is off when no policy
+resolves. See [Selkies sessions](selkies.md#what-a-session-offers-and-who-controls-it).
 
 ## Template visibility in the API
 

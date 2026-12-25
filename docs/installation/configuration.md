@@ -279,6 +279,12 @@ catalogs:
     enabled: false                 # upstream kasmweb images (KasmVNC — experimental)
     channel: "1.19.0-rolling-weekly"  # Kasm registry channel the images are referenced at
     catalogURL: ""                 # a published catalog.yaml to sync instead of the Kasm registry
+    registryURL: ""                # a mirror of the Kasm registry API (ignored when catalogURL is set)
+  linuxserver:
+    enabled: false                 # linuxserver.io Selkies desktops (EXPERIMENTAL)
+    channel: ""                    # image tag the images are referenced at; empty = latest
+    registryURL: ""                # a mirror of the linuxserver.io images API
+    tagPolicy: any                 # any | tag | digest
 ```
 
 The default `catalogs.waasImages` fetch host is `xorhub.github.io`: allow
@@ -294,8 +300,34 @@ versions; never use `develop`.
 An empty `channel` follows the registry's own default channel, which
 jumps to the next Kasm release when upstream publishes it. Setting
 `catalogURL` switches back to a published `catalog.yaml` (`channel` is
-then unused). What this source gives and omits:
+then unused). `registryURL` points that source at a mirror or a
+self-hosted copy of the registry API; `catalogURL` wins when both are
+set. What this source gives and omits:
 [Kasm catalog from the registry API](../images/index.md#kasm-registry-api).
+
+:::warning catalogs.linuxserver is experimental
+`catalogs.linuxserver` is **off by default** and **experimental**:
+enable it with `--set catalogs.linuxserver.enabled=true`. It syncs the
+Selkies desktops of `lscr.io/linuxserver` from the linuxserver.io images
+API (egress to `api.linuxserver.io` needed) for the experimental
+[`selkies`](../concepts/selkies.md) protocol.
+:::
+
+- `channel` is the image tag every image is referenced at (`ubuntu-xfce`
+  for `webtop`); empty means `latest`.
+- `registryURL` replaces the public API with a mirror; it must keep the
+  `include_config=true` query. There is no `catalogURL`: no catalog file
+  is published for this source.
+- `tagPolicy` defaults to `any`, because the images sit on moving tags
+  and `tag` refuses `latest`. To tighten it, pin `channel` and set `tag`.
+- A policy that restricts `images` must name `linuxserver` to see these
+  images; `images: []` sees everything.
+- The chart's default policy limits (1 CPU / 1Gi per workspace) are
+  below what a Selkies desktop needs: raise them for the users who get
+  these templates.
+
+What the source detects, carries and trusts:
+[linuxserver.io catalog from the images API](../images/index.md#linuxserver-registry-api).
 
 Doctrine: these bootstrap CRs exist so a fresh install works without a
 GitOps repo. Once `gitops/`-managed policies and images take over,

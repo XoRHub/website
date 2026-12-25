@@ -100,9 +100,16 @@ quota) that's fine, just mirror the change in Git.
   stay untouched and only `lastSyncError` is set, so a registry outage
   never empties the picker. Each fetch gives up after 10 s. A **Sync
   now** that fails answers 502 with the error; the periodic pass retries
-  on its own. A `registryAPI` source (the Kasm bootstrap) also fails on
+  on its own. A `registryAPI` source (the Kasm and linuxserver bootstraps) also fails on
   an unknown channel or a listing with no usable entry, see
   [the Kasm catalog](../images/index.md#kasm-registry-api).
+- **The linuxserver source fails the same way**: the
+  previous rows stay served and only `lastSyncError` says so. The source
+  is **experimental** and off by default. Its specific cases are a listing with no Selkies desktop publishing the
+  channel's tag, and a `registryURL` lacking `include_config=true`, which
+  reads `the linuxserver registry listing carries no ports: use
+  include_config=true`. See
+  [the linuxserver catalog](../images/index.md#linuxserver-registry-api).
 - **The api-server syncs at startup**, then every
   `apiServer.catalogSyncInterval` (6h by default; an invalid or
   non-positive value is logged as an error and falls back to 6h). A
