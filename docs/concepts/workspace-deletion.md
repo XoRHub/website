@@ -8,7 +8,8 @@ description: What gets destroyed, what survives, and how to unblock a stuck tear
 
 Contract: deleting a `Workspace` destroys **everything** it owned — in
 the cluster and in the platform database — except what the user
-explicitly chose to keep (the home volume). Deletion behaves
+explicitly chose to keep (the home volume, when the workspace has one:
+see [ephemeral home](volumes#ephemeral-home)). Deletion behaves
 identically whatever triggered it: portal, `kubectl delete`, ArgoCD
 prune, or a policy TTL.
 
