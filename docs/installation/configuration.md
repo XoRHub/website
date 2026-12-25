@@ -180,34 +180,34 @@ creating compute, the operator still re-checks the workspace against its
 owner's policy, the catalog and the quotas, so a workspace its owner may
 not have is admitted, then goes `Failed` with the denial reason.
 
-## KasmVNC uploads
+## Upload size and the ingress {#kasmvnc-uploads}
+
+The `waas-agent` next to a kasmvnc desktop accepts uploads up to its
+template's `agent.files.maxUploadSize`, `1Gi` by default (see
+[Configuring the agent](../concepts/kasmvnc.md#configuring-the-agent)).
+The chart has no value for it.
+
+The upload also crosses your ingress or gateway, which has its own body
+limit. **The chart does not set it**: it depends on your controller and
+must be at least the largest upload size of your templates. ingress-nginx
+cuts bodies at **1m** by default, so set:
 
 ```yaml
-operator:
-  agent:
-    enabled: true        # false = no sidecar: kasmvnc file transfer and audio unavailable
-    maxUploadSize: 1Gi   # integer + binary suffix (Ki/Mi/Gi); larger uploads answer 413
+ingress:
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "1g"
 ```
 
-The operator injects the `waas-agent` container next to every
-kasmvnc desktop (see [KasmVNC sessions](../concepts/kasmvnc.md)).
-`maxUploadSize` is the largest upload request it accepts. Changing it
-edits the sidecar's env, so running kasmvnc workspaces show as drifted
-and pick the new value up at their next scale-up.
-
-The upload also crosses your ingress, which has its own body limit
-(ingress-nginx cuts bodies at **1m** by default). The chart's `Ingress`
-therefore derives `nginx.ingress.kubernetes.io/proxy-body-size` from
-`maxUploadSize` (`1Gi` becomes `1g`) and sets
-`proxy-request-buffering: "off"`. The annotations apply to the whole
-Ingress, so every path gets the larger limit.
+`ingress.annotations` are added to the chart's `Ingress` and win over the
+chart's own annotations (the proxy timeouts and
+`proxy-request-buffering: "off"`). They apply to the whole Ingress, so
+every path gets the larger limit.
 
 :::note Another ingress controller or a Gateway
-The chart only knows nginx's annotations. With any other controller, raise
-its request body limit to `maxUploadSize` yourself, or uploads fail at the
-edge before reaching WaaS. The Gateway API `HTTPRoute` sets no body limit
-of its own; whether your Gateway implementation adds one is its own
-configuration.
+Use your controller's own annotation or configuration for the request
+body limit; without it uploads fail at the edge before reaching WaaS. The
+Gateway API `HTTPRoute` sets no body limit of its own; whether your
+Gateway implementation adds one is its own configuration.
 :::
 
 ## Extra env, volumes and mounts

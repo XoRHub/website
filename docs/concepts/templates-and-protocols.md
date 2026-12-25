@@ -368,6 +368,9 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   **Show the KasmVNC sidebar** in the editor's Protocols tab) shows KasmVNC's own control bar in the
   session. It is presentation only: it grants no clipboard, file, audio
   or microphone access and changes no policy.
+- **`protocols[].agent`** (the **WaaS agent** block of the editor's
+  Protocols tab) turns the `waas-agent` off, sizes it and sets its upload
+  limit: see [Configuring the agent](kasmvnc.md#configuring-the-agent).
 
 ### The configuration file
 

@@ -85,14 +85,25 @@ air-gapped install, for example), mirror it too.
 Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
 **`waas-agent`**. This is a breaking change:
 
-- The chart values `operator.kasmvncSidecar.*` are now `operator.agent.*`
-  (same sub-keys), and the operator envs `WAAS_KASMVNC_SIDECAR_*` are now
-  `WAAS_AGENT_*`. The chart refuses to render while the old values key is
+- The chart values `operator.kasmvncSidecar.*` are gone, with no chart
+  replacement: the agent is now configured on each template, in the `agent`
+  block of its kasmvnc protocol entry (see
+  [Configuring the agent](../concepts/kasmvnc.md#configuring-the-agent)).
+  `enabled: false` becomes `agent.enabled: false` on the templates that must
+  run without it, and `maxUploadSize` becomes `agent.files.maxUploadSize`
+  (default `1Gi`). The chart refuses to render while the old values key is
   still set.
+- The chart's Ingress no longer sets an nginx body limit. Set it yourself in
+  `ingress.annotations`, at least the largest upload size of your templates,
+  or uploads above your controller's default fail after the upgrade (1m on
+  ingress-nginx). See
+  [Upload size and the ingress](configuration.md#kasmvnc-uploads).
+- The operator env `WAAS_KASMVNC_SIDECAR_IMAGE` is now `WAAS_AGENT_IMAGE`, and
+  `WAAS_KASMVNC_SIDECAR_MAX_UPLOAD_SIZE` is no longer read.
 - `helm upgrade --reuse-values` carries the previous chart's defaults over,
   so it trips that refusal even if you never set the key: use
-  `--reset-then-reuse-values` instead. If you did set the old key, move it to
-  `operator.agent` and add `--set operator.kasmvncSidecar=null`.
+  `--reset-then-reuse-values` instead, and add
+  `--set operator.kasmvncSidecar=null` if you did set it.
 - The container name `waas-agent` is now reserved: rename any container of
   that name declared by a template before upgrading.
 - Upgrade the app along with the chart: an operator older than 0.9.0 ignores
