@@ -100,7 +100,9 @@ quota) that's fine, just mirror the change in Git.
   stay untouched and only `lastSyncError` is set, so a registry outage
   never empties the picker. Each fetch gives up after 10 s. A **Sync
   now** that fails answers 502 with the error; the periodic pass retries
-  on its own.
+  on its own. A `registryAPI` source (the Kasm bootstrap) also fails on
+  an unknown channel or a listing with no usable entry, see
+  [the Kasm catalog](../images/index.md#kasm-registry-api).
 - **The api-server syncs at startup**, then every
   `apiServer.catalogSyncInterval` (6h by default; an invalid or
   non-positive value is logged as an error and falls back to 6h). A

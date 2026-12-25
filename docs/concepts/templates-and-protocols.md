@@ -344,7 +344,11 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   resolution, frame rate, image quality, inactivity disconnect),
   **Advanced** (every option the image documents, searchable) and
   **YAML**. The option list is read from the image itself, so it
-  follows the image version; only keys you set explicitly are written.
+  follows the image version, but only when the image's catalog carries
+  it (a Kasm catalog synced from the registry does not: set
+  `catalogs.kasm.catalogURL` to keep it, see
+  [Kasm catalog from the registry API](../images/index.md#kasm-registry-api));
+  only keys you set explicitly are written.
   Editing in the structured tabs re-serializes the YAML, which drops
   comments typed in the YAML tab.
 - **`protocols[].options.showSidebar: "true"`** (a quoted string; or
@@ -365,7 +369,9 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   `GET /api/v1/workspaces/{id}/protocols/kasmvnc/config`.
 - **Reference.** The option list is the image's own
   `/usr/share/kasmvnc/kasmvnc_defaults.yaml`, which the editor reads
-  through the catalog; the `kasmweb/*` 1.19.0 images bundle KasmVNC
+  through the catalog, when the catalog carries it (not the case of a
+  Kasm catalog synced from the registry, see
+  [Kasm catalog](../images/index.md#kasm-registry-api)); the `kasmweb/*` 1.19.0 images bundle KasmVNC
   1.5.1. Units: `user_session.idle_timeout` is in **seconds** (or
   `never`), the clipboard `size` keys are in **bytes** (or `unlimited`).
 - **Keys with no default.** A key the image leaves empty

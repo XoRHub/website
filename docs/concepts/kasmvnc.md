@@ -264,8 +264,9 @@ under the user.
 ### Catalog
 
 The bootstrap `catalogs.kasm` entry (off by default) approves `docker.io/kasmweb` images
-with `tagPolicy: tag`: upstream publishes fixed release tags (`1.19.0`)
-and the published catalog references them by tag. Set
+with `tagPolicy: tag`: its catalog is synced from the Kasm registry and
+references each image by tag (the `catalogs.kasm.channel`, a moving tag,
+plus the matching `1.19.0`-style release). Set
 `tagPolicy: digest`, or pin `@sha256:…` per image, if you want
 immutability. See
 [What the chart bootstraps](../admin/bootstrap-governance.md#the-bootstrap-catalogs--what-approved-means-here).
