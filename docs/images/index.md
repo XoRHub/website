@@ -329,7 +329,12 @@ with `catalogs.kasm.channel`
   reference changes without the reference changing, within its release
   line, never across Kasm versions. `tagPolicy: tag` accepts it. Pick
   the `X.Y.Z` version row for a reproducible template.
-- **No icon, no hints.** The registry has no icon and no
+- **Icons, no hints.** Each entry shows the registry's own icon, served
+  under `icons/` next to the listing. A `registryAPI.url` mirror should
+  serve them over `https`, reachable from users' browsers without
+  authentication, otherwise the OS icon shows (the sync still succeeds);
+  its URL path is visible to portal users, so keep no secret in it. See
+  [Icons](#icons). The registry has no
   `profile`/`recommended`/`kasmvnc` data, so these entries carry none. In
   the template editor that means no "Apply catalog recommendations"
   button and no KasmVNC option list: the Advanced tab of the KasmVNC
