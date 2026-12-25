@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Templates and protocols
-description: How a WorkspaceTemplate shapes the desktop — workload kind, VNC/KasmVNC on Linux and RDP on Windows, credentials, user overrides.
+description: How a WorkspaceTemplate shapes the desktop — workload kind, VNC/KasmVNC/Selkies on Linux and RDP on Windows, credentials, user overrides.
 ---
 
 # Templates and protocols
@@ -155,7 +155,7 @@ A template declares its connection protocols in guacd terms:
 ```yaml
 spec:
   protocols:
-    - name: vnc # vnc | kasmvnc (linux) · rdp (reserved for windows)
+    - name: vnc # vnc | kasmvnc | selkies (linux) · rdp (reserved for windows)
       port: 5901
       default: true # first entry wins if none is marked
       params: # locked guacd connection parameters
@@ -166,9 +166,10 @@ spec:
 
 Which protocols a template may declare follows its `os`:
 
-- a **`linux`** template (a waas-workspace-images or `kasmweb/*` pod) declares
-  `vnc` or `kasmvnc`. **`kasmvnc` is exclusive**: it bypasses guacd
-  entirely, so a template declaring it may declare no other protocol;
+- a **`linux`** template (a waas-workspace-images, `kasmweb/*` or
+  `lscr.io/linuxserver/*` pod) declares `vnc`, `kasmvnc` or `selkies`.
+  **`kasmvnc` and `selkies` are exclusive**: they bypass guacd entirely,
+  so a template declaring one may declare no other protocol;
 - `rdp` is **reserved for `windows`** templates — KubeVirt VMs, which
   are **Not Implemented Yet**. The schema already knows the value, but
   there is no Windows workspace to write an `os: windows` template for
@@ -190,6 +191,13 @@ same guacd chain.
 The `kasmvnc` protocol is at an **experimental** stage. It may change
 incompatibly or be **removed at any time**, without a deprecation
 cycle. Don't build production templates on it — prefer `vnc`.
+:::
+
+:::warning Selkies is experimental
+The `selkies` protocol (linuxserver.io Selkies desktops, see
+[Selkies sessions](selkies.md)) is **experimental** too, with the same
+caveat. A Selkies session is a shell with sudo: read its security notes
+before granting such a template.
 :::
 
 - `protocols` is **required** with at least one entry: nothing is
@@ -229,7 +237,8 @@ cycle. Don't build production templates on it — prefer `vnc`.
 [waas-workspace-images](../images/index.md) desktop serves (no xrdp, no sshd in
 those images). `kasmvnc` is for the official `kasmweb/*`
 images and their native web client, under the experimental caveat
-above. See the [protocol capability matrix](#protocol--feature-matrix)
+above; `selkies` is for the linuxserver.io Selkies images, also
+experimental ([Selkies sessions](selkies.md)). See the [protocol capability matrix](#protocol--feature-matrix)
 below.
 
 ### Credentials
@@ -250,11 +259,15 @@ order:
    `valueFrom` is a **template-side** channel — workspace
    overrides only ever carry literal values (see
    [Creator overrides](#creator-overrides)).
-2. **Generated per-workspace password** — the default for `vnc` and
-   `kasmvnc` (linux only) when nothing explicit is provided: the
+2. **Generated per-workspace password** — the default for `vnc`,
+   `kasmvnc` and `selkies` (linux only; the Selkies pair is the
+   `PASSWORD` env and the user `abc`, see
+   [Selkies sessions](selkies.md#what-the-operator-adds)) when nothing
+   explicit is provided: the
    operator generates a random password per workspace, stores it in a
    Secret next to the CR (`waas-desktop-<name>` for `vnc`,
-   `waas-kasm-<name>` for `kasmvnc`), wires it into the pod through
+   `waas-kasm-<name>` for `kasmvnc`, `waas-selkies-<name>` for
+`selkies`), wires it into the pod through
    `secretKeyRef` (as `WAAS_DESKTOP_PASSWORD` for the WaaS images, as
    `VNC_PW`, the `kasmweb/*` images' own name, for `kasmvnc`), and the
    api-server resolves the same Secret at connect time. Zero template
@@ -268,8 +281,8 @@ Rotation of generated credentials is create-only: delete the Secret and
 roll the workload; the operator never rotates on its own.
 
 Usernames default per protocol when no credentials Secret sets one:
-`waas_user` for `vnc` (the fixed account of every WaaS image) and
-`kasm_user` for `kasmvnc`. **`rdp` never defaults** — a Windows VM has
+`waas_user` for `vnc` (the fixed account of every WaaS image),
+`kasm_user` for `kasmvnc` and `abc` for `selkies`. **`rdp` never defaults** — a Windows VM has
 no such account — so a windows template (**Not Implemented Yet**)
 whose `rdp` entry names no Secret is refused at connect time with an
 error saying so. A template whose image uses another account overrides
@@ -291,7 +304,7 @@ spec:
 
 - **`user`** replaces the default username of the protocol a connection
   resolves to, when that protocol has one (`vnc`: `waas_user`;
-  `kasmvnc`: `kasm_user`). On `kasmvnc` it is KasmVNC's HTTP Basic user,
+  `kasmvnc`: `kasm_user`; `selkies`: `abc`). On `kasmvnc` it is KasmVNC's HTTP Basic user,
   which the gateway (wwt) injects — not a unix account. **WaaS does not
   create that account**: wwt sends this name with the generated
   password, so the image must already register the user with that
@@ -532,7 +545,9 @@ right, a populated `userParams` grants nothing.
 ## Protocol × feature matrix
 
 The in-cluster connection paths: VNC to a linux pod, brokered by guacd;
-KasmVNC, reverse-proxied by wwt; and — once Windows workspaces exist
+KasmVNC and Selkies, reverse-proxied by wwt (the matrix below covers
+VNC, RDP and KasmVNC; Selkies has its own
+[capability table](selkies.md#what-a-session-offers-and-who-controls-it)); and — once Windows workspaces exist
 (**Not Implemented Yet**) — RDP to a KubeVirt VM through guacd.
 
 | Feature            | VNC (linux pod)                         | RDP (windows VM — Not Implemented Yet)                                                                | KasmVNC (experimental) |

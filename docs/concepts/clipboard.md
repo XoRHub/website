@@ -116,6 +116,10 @@ independently of browser permissions.
 - **KasmVNC**: no proxy filter. The KasmVNC client's seamless clipboard
   works inside the session, bounded by the container DLP; the manual
   exchange goes through the client, gated by the session menu as above.
+- **Selkies**: no proxy filter either. The operator bakes the **owner's**
+  grant into `SELKIES_ENABLE_CLIPBOARD` at reconcile (`true`, `in`,
+  `out` or `false`) and Selkies enforces it server-side. See
+  [Selkies sessions](selkies.md#what-a-session-offers-and-who-controls-it).
 
 ## Expected behavior
 

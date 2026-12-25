@@ -39,7 +39,7 @@ bug: groups sync from the IdP at every SSO login (or via admin edit).
 
 ## Template denied: `rdp` on a linux template, or `ssh` anywhere in-cluster {#template-denied-rdp-on-a-linux-template-or-ssh-anywhere-in-cluster}
 
-An in-cluster linux template declares `vnc` or `kasmvnc` — nothing
+An in-cluster linux template declares `vnc`, `kasmvnc` or `selkies` — nothing
 else; `rdp` is reserved for `os: windows` templates (KubeVirt VMs,
 **Not Implemented Yet**). Two different gates say no, with two
 different messages:
@@ -49,7 +49,7 @@ different messages:
   reason-code prefix:
 
   ```
-  [InvalidTemplate] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc or kasmvnc
+  [InvalidTemplate] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc, kasmvnc or selkies
   [InvalidTemplate] protocol kasmvnc is not available on windows templates
   ```
 
@@ -60,13 +60,13 @@ different messages:
   object with a `name`:
 
   ```
-  spec.protocols[0].name: Unsupported value: "ssh": supported values: "vnc", "rdp", "kasmvnc"
+  spec.protocols[0].name: Unsupported value: "ssh": supported values: "vnc", "rdp", "kasmvnc", "selkies"
   ```
 
   On a `WorkspaceImage`, whose `protocols` is a plain list of names:
 
   ```
-  spec.protocols[0]: Unsupported value: "ssh": supported values: "vnc", "rdp", "kasmvnc"
+  spec.protocols[0]: Unsupported value: "ssh": supported values: "vnc", "rdp", "kasmvnc", "selkies"
   ```
 
   SSH did not leave the product: it is a

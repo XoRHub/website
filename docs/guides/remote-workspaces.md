@@ -20,7 +20,7 @@ open sessions, nothing else.
 - Protocols: `ssh`, `vnc`, `rdp` — every guacd protocol. This is the
   only place `ssh` exists in WaaS: an in-cluster
   [`WorkspaceTemplate`](../concepts/templates-and-protocols#protocols)
-  cannot declare it. KasmVNC is refused — it has no meaning for an
+  cannot declare it. KasmVNC and Selkies are refused — they have no meaning for an
   external machine.
 - **Opt-in via policy, fail-closed**: `spec.remoteWorkspaces: true` on
   a [`WorkspacePolicy`](../reference/crds/workspacepolicy), resolved
@@ -148,7 +148,7 @@ GET    /api/v1/admin/remote-workspaces        # admins: fleet metadata, never cr
 The body of `POST` and `PUT` carries `name`, `hostname`, the protocols
 (`protocols: [{name, port, default, params}]`), an optional
 `macAddress` and `credentials`. On `PUT`, a credential field left out
-keeps the stored value, an empty string removes it. `kasmvnc` is
+keeps the stored value, an empty string removes it. `kasmvnc` and `selkies` are
 refused with 400 at registration and at connect.
 
 The audit trail records `remote_workspace.created`, `.updated`,

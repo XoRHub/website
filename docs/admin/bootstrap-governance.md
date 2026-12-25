@@ -19,6 +19,7 @@ visible, auditable CRs — editable and removable like any other.
 | `adminPolicy.*` | all-rights `WorkspacePolicy` (`admins`, priority 10000) | disabled |
 | `catalogs.waasImages.*` | registry-wide `WorkspaceImage` (`ghcr.io/xorhub/waas-workspace-images`) | **enabled** |
 | `catalogs.kasm.*` | registry-wide `WorkspaceImage` (`docker.io/kasmweb`, KasmVNC) | disabled |
+| `catalogs.linuxserver.*` | registry-wide `WorkspaceImage` (`lscr.io/linuxserver`, Selkies, experimental) | disabled |
 
 ## The default policy — what every user can do out of the box
 
@@ -45,10 +46,11 @@ may:
 | Template overrides | `env`, `resources`, `schedule` — still intersected with each template's own allow-list |
 | Remote workspaces | **off** |
 
-File transfer, audio and the watermark only apply to
-[KasmVNC](../concepts/templates-and-protocols.md#protocols) sessions
-(experimental); on KasmVNC, granting `download` also turns printing on.
-The guacd protocols are unaffected.
+File transfer and audio only apply to
+[KasmVNC](../concepts/templates-and-protocols.md#protocols) and
+[Selkies](../concepts/selkies.md) sessions (both experimental), where
+granting `download` also turns printing on; the watermark only applies
+to KasmVNC. The guacd protocols are unaffected.
 
 Two things worth a second look before going to production:
 
@@ -135,6 +137,15 @@ Its catalog is synced from the Kasm workspace registry (no profile or
 kasmvnc hints, unless `catalogs.kasm.catalogURL` points at a published
 `catalog-kasmweb.yaml`): see
 [Kasm catalog from the registry API](../images/index.md#kasm-registry-api).
+
+:::warning catalogs.linuxserver is experimental
+`catalogs.linuxserver` (off by default) approves every image under
+`lscr.io/linuxserver` over the [`selkies`](../concepts/selkies.md)
+protocol, with `tagPolicy: any`. A Selkies session is a shell with sudo,
+so grant it deliberately; a policy that restricts `images` must name
+that `WorkspaceImage` (`linuxserver` for the chart bootstrap). Details:
+[linuxserver.io catalog](../images/index.md#linuxserver-registry-api).
+:::
 
 ## Handing over to GitOps
 

@@ -13,7 +13,8 @@ platform. You `helm install` it on any cluster — the only prerequisite is
 desktop, accessible from any browser:
 
 - **Linux desktops** run as pods and are reached over VNC (or KasmVNC,
-  for the official Kasm images);
+  for the official Kasm images, or Selkies, for the linuxserver.io
+  ones — both experimental);
 - **Windows desktops** run as KubeVirt VMs and are reached over RDP —
   KubeVirt is auto-detected, never required. (**Not Implemented Yet**)
 
