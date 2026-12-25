@@ -58,7 +58,7 @@ kubectl -n waas logs deploy/waas-api-server | grep -i password
 
 A template describes the desktop: which image, which sizing, which
 protocols. Apply this minimal template (adjust the image tag to the
-[current catalog](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)):
+[current catalog](https://xorhub.github.io/waas-workspace-images/)):
 
 ```yaml title="template.yaml"
 apiVersion: waas.xorhub.io/v1alpha2

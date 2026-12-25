@@ -185,20 +185,20 @@ discovery.
 ## From manifest to catalog to picker
 
 Nothing to write by hand: every release, `ci/generate_catalog.py`
-regenerates
-[`catalogs/<X.Y>/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)
-from the same manifest discovery as the pipeline — the catalog cannot
+regenerates, from the same manifest discovery as the pipeline,
+[`catalogs/<X.Y>/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs),
+which the unified registry merges — the catalog cannot
 drift from the build matrix. Your entry gets `displayName` (the
 manifest's `displayName:`, else derived from the variant id),
 `description`, `icon`, `architectures` (from `archs:`), a `profile` and
 a `recommended` deployment block derived from the hardening doctrine.
 
-The WaaS api-server syncs that file (see `catalogs.waasImages` in the
+The WaaS api-server syncs the published unified registry
+([details](index.md#waas-images-registry); see `catalogs.waasImages` in the
 [chart values](../installation/configuration)), so a merged image shows
 up in the workspace-creation picker once it is released (`main`
 builds alone don't touch the catalog). Note the timing: your image
-lands in a catalog file whose **URL does not change** within a waas
-minor, so it
+lands in a catalog whose **URL does not change**, so it
 appears on the next periodic pass (6 h by default) or when an admin hits
 *Sync now* — the immediate syncs only fire when a `WorkspaceImage`'s
 source itself is created or moved. Details:

@@ -95,9 +95,11 @@ adminPolicy:
 for the `vnc` protocol — the only one those Linux images serve — and
 the api-server syncs the picker
 metadata (names, icons, versions, recommended sizing/securityContext)
-from the published
-[`catalogs/<X.Y>/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs) — one per waas minor, the chart derives `X.Y` from its
-`appVersion` so a release only reads a catalog generated for its own schema.
+from the unified registry published by waas-workspace-images
+(`https://xorhub.github.io/waas-workspace-images/catalog.json`, overridable
+with `catalogs.waasImages.catalogURL`). Upgrade notes (older clusters,
+egress host, air-gapped sites):
+[The WaaS images registry](../images/index.md#waas-images-registry).
 Cosmetic metadata only — the approval itself never changes without an
 admin.
 
