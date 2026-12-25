@@ -129,6 +129,11 @@ data plane an admin opts into deliberately. Note that KasmVNC support
 is [experimental](../concepts/templates-and-protocols.md#protocols)
 and may be removed at any time.
 
+Its catalog is synced from the Kasm workspace registry (no profile or
+kasmvnc hints, unless `catalogs.kasm.catalogURL` points at a published
+`catalog-kasmweb.yaml`): see
+[Kasm catalog from the registry API](../images/index.md#kasm-registry-api).
+
 ## Handing over to GitOps
 
 The bootstrap objects exist so day one works without a Git repo. The

@@ -273,8 +273,22 @@ adminPolicy:
   enabled: false         # explicit all-rights policy for admins (off by default)
 catalogs:
   waasImages: { enabled: true }    # official XorHub images (ghcr.io/xorhub/waas-workspace-images)
-  kasm: { enabled: false }         # upstream kasmweb images (KasmVNC — experimental)
+  kasm:
+    enabled: false                 # upstream kasmweb images (KasmVNC — experimental)
+    channel: "1.19.0-rolling-weekly"  # Kasm registry channel the images are referenced at
+    catalogURL: ""                 # a published catalog.yaml to sync instead of the Kasm registry
 ```
+
+`catalogs.kasm` syncs `docker.io/kasmweb` straight from the Kasm
+workspace registry (`spec.catalog.from.registryAPI`), every image
+referenced at `channel`. The default is pinned to a release line on
+purpose: a rolling tag moves within its release line, never across Kasm
+versions; never use `develop`.
+An empty `channel` follows the registry's own default channel, which
+jumps to the next Kasm release when upstream publishes it. Setting
+`catalogURL` switches back to a published `catalog.yaml` (`channel` is
+then unused). What this source gives and omits:
+[Kasm catalog from the registry API](../images/index.md#kasm-registry-api).
 
 Doctrine: these bootstrap CRs exist so a fresh install works without a
 GitOps repo. Once `gitops/`-managed policies and images take over,

@@ -203,8 +203,10 @@ The list of published images is deliberately **not** duplicated here —
 it changes with every release. The authoritative, machine-readable list
 is the catalog the platform itself syncs from, one per waas minor:
 [`catalogs/<X.Y>/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)
-(and `catalog-kasmweb.yaml` next to it for the optional upstream Kasm
-images). Roughly: OS desktops
+(`catalog-kasmweb.yaml` next to it lists the optional upstream Kasm
+images, but is only used when `catalogs.kasm.catalogURL` points at it:
+by default the Kasm list comes from the Kasm registry, see
+[Kasm catalog from the registry API](#kasm-registry-api)). Roughly: OS desktops
 (Ubuntu/Debian/Fedora XFCE) and per-app images (Firefox, Chrome,
 LibreOffice, VS Code devtools, Hermes Agent) on amd64 + arm64.
 
@@ -231,6 +233,54 @@ and what happens when a sync fails in
 `WorkspaceImage` entries their policy allows (images and
 `allowedGroups`), through the same check as workspace creation. There
 is no second filter to configure.
+
+The source is `spec.catalog.from`, exactly **one** of `url`,
+`configMapKeyRef`, `secretKeyRef` or `registryAPI`. `auth` only works
+with `from.url`.
+
+### Kasm catalog from the registry API {#kasm-registry-api}
+
+`from.registryAPI: {type: kasm, url?, channel?}` makes the api-server
+sync the Kasm workspace registry itself, converting its listing into
+catalog entries, so no catalog file has to be published. `url` defaults
+to `https://registry.kasmweb.com/1.1/list.json`; set it for a mirror or
+a self-hosted registry. The chart's `catalogs.kasm` bootstrap uses it,
+with `catalogs.kasm.channel`
+([configuration](../installation/configuration.md#bootstrap-policies-and-catalogs)).
+
+- **Channel.** Each workspace that publishes the channel is referenced at
+  `docker.io/kasmweb/<name>:<channel>`, plus the channel's own `X.Y.Z`
+  release (`1.19.0` for `1.19.0-rolling-weekly`) as a second version row
+  when the registry publishes it. An empty `channel` follows the
+  registry's `default_channel`; an unknown channel, or a listing with no
+  usable entry, is a sync error (the last catalog is kept and
+  `status.catalog.lastSyncError` is set).
+- **Moving tag.** The channel is a rolling tag: the image behind the
+  reference changes without the reference changing, within its release
+  line, never across Kasm versions. `tagPolicy: tag` accepts it. Pick
+  the `X.Y.Z` version row for a reproducible template.
+- **No icon, no hints.** The registry has no icon and no
+  `profile`/`recommended`/`kasmvnc` data, so these entries carry none. In
+  the template editor that means no "Apply catalog recommendations"
+  button and no KasmVNC option list: the Advanced tab of the KasmVNC
+  config needs it, so use the YAML tab (the essentials are still offered,
+  without the image's defaults).
+- **Trust and scope.** The registry's signature is **not verified**: TLS
+  is the only integrity guarantee. Workspaces whose registry is
+  `kcr.kasmweb.com` are listed under `docker.io/kasmweb`, where the same
+  images are published.
+
+:::warning Upgrading
+An install with `catalogs.kasm.enabled=true` and no `catalogURL` moves
+from the pinned `1.19.0` with hints to the channel tag without hints.
+Templates referencing `1.19.0` still match, as that release stays listed
+as a second version. To keep the hints, set `catalogs.kasm.catalogURL`
+to
+`https://raw.githubusercontent.com/XoRHub/waas-workspace-images/main/catalogs/<X.Y>/catalog-kasmweb.yaml`
+(once explicit, it no longer follows the chart's appVersion). Apply the
+new CRDs before upgrading, see
+[Upgrade](../installation/index.md#upgrade).
+:::
 
 ### Icons {#icons}
 
@@ -272,8 +322,20 @@ When an admin picks an image from the catalog in the template editor:
 - **Name and description.** The entry's display name and description
   fill the template's fields **only while they are empty**, each field
   on its own: nothing the admin typed is overwritten.
+- **Protocols.** A new template starts with **no protocol**. Picking an
+  image in the editor's catalog picker, or choosing an exact-image
+  `WorkspaceImage` (which fills its one image), fills the template's
+  protocols from the image (its own list, else the catalog's
+  `spec.protocols`, only the protocols the OS allows), but only for a
+  new template whose protocol list is empty. A free-typed reference fills
+  nothing, and a pick never writes the protocols of an existing
+  template. Saving still needs at least one protocol. Switching the OS
+  afterwards (a Linux image, then Windows) keeps the protocol, with the
+  existing OS-mismatch warning.
 - **Recommendations** are never applied on selection: see
   [How the template form consumes your `recommended` block](build-your-own.md#how-the-template-form-consumes-your-recommended-block).
+  The **"Apply catalog recommendations"** button (shown only when the
+  entry has a recommendation) also fills an empty protocol list.
 
 The `profile` badge (`hardened` / `normal`) only appears in this admin
 picker. The user's creation dialog lists templates, not catalog
