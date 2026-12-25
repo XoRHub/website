@@ -201,12 +201,14 @@ user-installed `python3` shadows the image's own.
 
 The list of published images is deliberately **not** duplicated here —
 it changes with every release. The authoritative, machine-readable list
-is the catalog the platform itself syncs from, one per waas minor:
-[`catalogs/<X.Y>/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)
-(`catalog-kasmweb.yaml` next to it lists the optional upstream Kasm
-images, but is only used when `catalogs.kasm.catalogURL` points at it:
-by default the Kasm list comes from the Kasm registry, see
-[Kasm catalog from the registry API](#kasm-registry-api)). Roughly: OS desktops
+is the unified registry the platform itself syncs from,
+[`catalog.json`](https://xorhub.github.io/waas-workspace-images/catalog.json)
+(see [The WaaS images registry](#waas-images-registry); the same site
+root is a browsable page of the images, and its JSON Schema is at
+[`/schema/v1.schema.json`](https://xorhub.github.io/waas-workspace-images/schema/v1.schema.json)).
+The optional upstream Kasm images come from the Kasm registry by
+default, see [Kasm catalog from the registry API](#kasm-registry-api).
+Roughly: OS desktops
 (Ubuntu/Debian/Fedora XFCE) and per-app images (Firefox, Chrome,
 LibreOffice, VS Code devtools, Hermes Agent) on amd64 + arm64.
 
@@ -237,6 +239,72 @@ is no second filter to configure.
 The source is `spec.catalog.from`, exactly **one** of `url`,
 `configMapKeyRef`, `secretKeyRef` or `registryAPI`. `auth` only works
 with `from.url`.
+
+### The WaaS images registry {#waas-images-registry}
+
+By default the chart's `catalogs.waasImages` bootstrap syncs **one
+unified registry**, published by waas-workspace-images on GitHub Pages:
+`https://xorhub.github.io/waas-workspace-images/catalog.json`. It is
+not derived from the chart's version any more: instead of one
+`catalogs/X.Y/catalog.yaml` per WaaS minor (the "per-minor" files, one
+per `X.Y` release line), which returned a 404 until the first image
+release of a new minor, the registry exists before that release.
+
+- **Content.** For every image, the latest patch of every published
+  minor, each version with the WaaS range it was built for (`>=M.m`,
+  lower bound only). An image that left the latest minor stays listed,
+  flagged deprecated. The flags (deprecated, incompatible) are display
+  hints, never enforced: the admin template form's image picker shows
+  them in its **Version** select, and picking a flagged version only
+  shows a non-blocking warning.
+- **Cluster older than the newest image minor.** Each image's default
+  row is its newest version, flagged incompatible, with its
+  recommendations, profile and description coming from that minor. Pick
+  the version built for your cluster's own minor in the **Version**
+  select, or pin
+  `https://raw.githubusercontent.com/XoRHub/waas-workspace-images/main/catalogs/X.Y/catalog.yaml`
+  through `catalogs.waasImages.catalogURL` to keep the one-minor
+  behaviour (that file is fetched from `raw.githubusercontent.com`, so
+  allow that host instead of, or besides, `xorhub.github.io`, see
+  Egress). A cluster at or above the newest minor sees nothing flagged
+  incompatible.
+- **Override.** `catalogs.waasImages.catalogURL` replaces the default URL
+  (a mirror, or a pinned per-minor file). The per-minor
+  [`catalogs/X.Y/catalog.yaml`](https://github.com/XoRHub/waas-workspace-images/tree/main/catalogs)
+  files stay published, and the unified registry merges them, so
+  already-deployed charts keep reading theirs.
+- **Egress.** The default fetch host is now `xorhub.github.io` instead
+  of `raw.githubusercontent.com`. A site with an egress allowlist or
+  proxy must allow it, otherwise the sync fails after the upgrade: the
+  previous catalog rows stay served and only `status.catalog.lastSyncError`
+  shows it.
+- **Air-gapped.** Download `catalog.json` into a ConfigMap in the
+  platform workspaces namespace and read it with
+  `spec.catalog.from.configMapKeyRef`. The key defaults to
+  `catalog.yaml`, so set `key: catalog.json` explicitly:
+
+  ```sh
+  curl -fsSLO https://xorhub.github.io/waas-workspace-images/catalog.json
+  kubectl -n <platform-namespace> create configmap image-catalog \
+    --from-file=catalog.json
+  ```
+
+  ```yaml
+  spec:
+    catalog:
+      from:
+        configMapKeyRef:
+          name: image-catalog
+          key: catalog.json
+  ```
+
+  The chart bootstrap only renders a URL source, so such a site sets
+  `catalogs.waasImages.enabled: false` and defines its own
+  `WorkspaceImage` (registry `ghcr.io/xorhub/waas-workspace-images`,
+  `tagPolicy: tag`, `protocols: [vnc]`). `catalogs.kasm` is not covered:
+  it uses the Kasm registry listing, mirrored with
+  `spec.catalog.from.registryAPI.url` (see
+  [Kasm catalog from the registry API](#kasm-registry-api)).
 
 ### Kasm catalog from the registry API {#kasm-registry-api}
 
@@ -277,7 +345,7 @@ Templates referencing `1.19.0` still match, as that release stays listed
 as a second version. To keep the hints, set `catalogs.kasm.catalogURL`
 to
 `https://raw.githubusercontent.com/XoRHub/waas-workspace-images/main/catalogs/<X.Y>/catalog-kasmweb.yaml`
-(once explicit, it no longer follows the chart's appVersion). Apply the
+(a pinned per-minor file). Apply the
 new CRDs before upgrading, see
 [Upgrade](../installation/index.md#upgrade).
 :::

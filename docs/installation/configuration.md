@@ -272,12 +272,19 @@ defaultPolicy:
 adminPolicy:
   enabled: false         # explicit all-rights policy for admins (off by default)
 catalogs:
-  waasImages: { enabled: true }    # official XorHub images (ghcr.io/xorhub/waas-workspace-images)
+  waasImages:
+    enabled: true                  # official XorHub images (ghcr.io/xorhub/waas-workspace-images)
+    catalogURL: ""                 # empty = the unified registry on xorhub.github.io; a mirror or pinned per-minor file otherwise
   kasm:
     enabled: false                 # upstream kasmweb images (KasmVNC — experimental)
     channel: "1.19.0-rolling-weekly"  # Kasm registry channel the images are referenced at
     catalogURL: ""                 # a published catalog.yaml to sync instead of the Kasm registry
 ```
+
+The default `catalogs.waasImages` fetch host is `xorhub.github.io`: allow
+it in an egress allowlist or proxy. Details, older clusters and
+air-gapped sites:
+[The WaaS images registry](../images/index.md#waas-images-registry).
 
 `catalogs.kasm` syncs `docker.io/kasmweb` straight from the Kasm
 workspace registry (`spec.catalog.from.registryAPI`), every image
