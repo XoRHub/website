@@ -59,7 +59,9 @@ apply them:
   governance again before any compute is created.
 - **Pruning is safe for data**: a pruned `Workspace` always retains its
   home volume (the delete-volume opt-in can only be stamped by the
-  API path). See [Volumes](../concepts/volumes).
+  API path). Setting `homeVolume.enabled: false` on a template is **not**
+  safe: it permanently deletes home volumes. See
+  [Volumes](../concepts/volumes#ephemeral-home).
 - **Pin image refs**: templates should reference immutable tags or
   digests — mutable tags fight both ArgoCD and the catalog.
 - **Admin-edited objects**: if the admin console also edits policies or

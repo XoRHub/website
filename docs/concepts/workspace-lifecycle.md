@@ -46,7 +46,11 @@ with the children's events in the workspace's Events panel.
 
 Pausing a workspace scales its workload to 0 replicas — it does **not**
 delete anything. Resume is a scale back to 1: fast, no reconstruction.
-The home volume is retained in every case.
+The home volume is retained, unless the template has an
+[ephemeral home](volumes#ephemeral-home): the home's content is then lost
+at each pause (idle suspend included) or scheduled stop, and a volume left
+from before the template changed is **permanently deleted** at the first
+one.
 
 Pausing is always allowed (it only frees compute), but **resuming is a
 governed transition**: it re-runs the admission check, and when the

@@ -6,7 +6,7 @@ description: Home volume retention, reuse and storage quotas.
 
 # Volumes
 
-Every workspace gets a **home volume** — a PVC mounted at the desktop
+By default every workspace gets a **home volume** — a PVC mounted at the desktop
 user's home directory (default `/home/waas_user`, `/home/kasm-user`
 on a `kasmvnc` template or `/config` on a `selkies` one; configurable per template via
 `spec.homeVolume.mountPath`). It is the only thing that survives
@@ -19,6 +19,10 @@ desktops ship **mise** for exactly this reason — it installs runtimes
 and CLI tools under `~/.local/share/mise`, on the volume, so they
 persist with the rest of the home (see
 [Workspace images](../images/index.md#installing-tools-that-survive-a-restart)).
+
+A template can also opt out of persistence altogether: see
+[Ephemeral home](#ephemeral-home). The rest of this page describes the
+persistent default.
 
 ## Retention model
 
@@ -56,8 +60,10 @@ workspace deletion
 
 Two deliberate consequences:
 
-- **GitOps can never destroy user data**: `kubectl delete` / ArgoCD
-  prune never carry the opt-in, so they always retain the volume.
+- **Deleting through GitOps keeps the data**: `kubectl delete` / ArgoCD
+  prune of a `Workspace` never carry the opt-in, so they always retain
+  the volume. Applying `homeVolume.enabled: false` to a template is the
+  exception: it [deletes volumes](#ephemeral-home).
 - **A policy TTL deletes the volume**: `lifecycle.maxLifetime` deletes
   the workspace _and_ its home on expiry — reclaiming storage is
   precisely what a TTL is for.
@@ -235,6 +241,78 @@ This surface is admin-only by design: there is no overridable field
 for it, because PVC labels drive platform machinery (backup, DR), not
 user preference.
 
+## Ephemeral home
+
+`spec.homeVolume.enabled: false` gives the workspaces of a linux
+template an [`emptyDir`](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir)
+instead of a PVC, at the same mount path. Absent means `true`: existing
+templates are unchanged.
+
+```yaml
+spec:
+  homeVolume:
+    enabled: false
+    mountPath: /home/waas_user   # optional, same defaults as above
+    emptyDir:                    # optional, the Kubernetes emptyDir block
+      sizeLimit: 5Gi             # absent = no limit
+      medium: Memory             # absent = the node's disk
+```
+
+In the template editor, clear **Persistent home**: the size, storage
+class and PVC metadata controls give way to the size limit and the
+storage medium.
+
+:::danger Turning it off deletes data
+Changing `enabled` from `true` to `false` **permanently deletes the home
+volumes of the template's workspaces**, a volume re-attached with
+`spec.homeVolumeName` included. There is no undo: back up what matters
+first.
+
+- The same happens when a workspace is moved to such a template
+  (`spec.templateRef`), or when a template is re-created with
+  `enabled: false` under a name workspaces still reference.
+- A paused or stopped workspace loses its volume at once.
+- A running one keeps it until its next pause (the policy's idle suspend
+  included), scheduled stop or manual reload. Until then its card shows **update pending** with a warning, and
+  a `HomeVolumeDeletionPending` Warning event is emitted. Until then, a
+  Deployment or StatefulSet pod that Kubernetes replaces on its own keeps
+  the volume; a bare `Pod` workload switches as soon as it is recreated.
+- Each deletion emits a `HomeVolumeDeleted` event.
+- A workspace the operator cannot currently start (Pod Security or
+  registry pull secret refusal) keeps its volume and shows no warning
+  until that is fixed; the deletion then applies.
+- [Retained volumes](#retention-model) are never touched.
+
+The editor asks for confirmation, `kubectl` or GitOps receive an
+admission warning, and the portal asks again before a pause or reload
+that would delete a volume. Turning it back to `true` gives new, **empty**
+volumes, with two exceptions: a volume still awaiting deletion is kept as
+it is, and a [retained volume](#retention-model) already named
+`<workload>-home` (a workspace re-applied by `kubectl` or GitOps) is taken
+over with its data.
+:::
+
+What to expect from an ephemeral home:
+
+- **Its content is lost** at every pause (idle suspend included),
+  scheduled stop, reload and pod
+  replacement (eviction, node drain). A container restart inside the same
+  pod keeps it.
+- **No size limit by default**: it can fill the node's disk. Set
+  `sizeLimit`; Kubernetes **evicts the pod** that exceeds it. With
+  `medium: Memory` the files also count against the containers' memory
+  limits.
+- **It weighs nothing in storage quotas**, and neither `sizeLimit` nor the
+  policy's per-workspace `home` cap applies to it.
+- Deleting the workspace has no volume to keep, and no retained volume can
+  be attached (`spec.homeVolumeName` is refused). A volume still awaiting
+  deletion is the exception: the usual keep/delete choice applies, and a
+  kept one is retained. A policy TTL deletes it.
+- `volumeClaimTemplate` is ignored.
+- **Windows** templates refuse `enabled: false`: the VM needs its volume.
+  An existing Windows template cannot switch to another OS with
+  `enabled: false` either: create a new template.
+
 ## Quotas
 
 Retained volumes count against the policy's aggregate **storage** quota
@@ -243,7 +321,8 @@ The portal home page shows `used / limit` with a "of which X retained"
 breakdown. A volume adopted at creation counts at its **actual** size,
 not the template's size. A workspace's own volume counts at the
 template's size, the size it is expanded to: while an expansion is
-refused, the volume is smaller than what is counted, never larger.
+refused, the volume is smaller than what is counted, never larger. An
+[ephemeral home](#ephemeral-home) counts nothing.
 
 ## REST API
 

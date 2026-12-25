@@ -153,7 +153,9 @@ Notable properties:
 The policy has two independent per-user counts:
 
 - **`maxWorkspaces` caps ownership** — how many workspaces a user may
-  *have*. Paused workspaces count: their home PVC still holds storage.
+  *have*. Paused workspaces count: their home PVC still holds storage
+  (an [ephemeral home](volumes#ephemeral-home) has no PVC and counts no
+  storage).
 - **`maxRunningWorkspaces` caps compute concurrency** — how many may be
   *running* at once. Paused workspaces and retained volumes do **not**
   count: pausing frees a slot, resuming re-acquires one.
