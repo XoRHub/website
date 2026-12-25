@@ -49,7 +49,7 @@ different messages:
   reason-code prefix:
 
   ```
-  [InvalidTemplate] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc or kasmvnc
+  [InvalidTemplate] protocol rdp is only available on windows templates: in-cluster RDP is served by KubeVirt Windows VMs, linux templates use vnc, kasmvnc or selkies
   [InvalidTemplate] protocol kasmvnc is not available on windows templates
   ```
 
