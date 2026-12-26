@@ -60,7 +60,8 @@ always wins:
 so the KasmVNC client cannot reopen what the server closed. The other
 runtime override settings are forced with it, see
 [Locked-down options](kasmvnc.md#locked-down-options). A policy
-change reaches a running workspace at its next resume or reload.
+change reaches a running workspace at its next resume or reload. The
+policy's [size limits](#size-limits) are written into the same file.
 
 Template `params` and `userParams` play no part: `disable-copy` and
 `disable-paste` do not exist for `kasmvnc`, and a template naming them
@@ -74,8 +75,8 @@ accepts text only when they may copy, and the container's DLP applies
 on top of it: the stricter of the two wins. KasmVNC's own seamless
 clipboard bypasses the menu and is bounded by the container DLP alone.
 
-:::note Shared KasmVNC workspaces
-A guest in someone else's KasmVNC workspace gets the **owner's**
+:::note Someone else's KasmVNC workspace
+Someone connecting to another user's KasmVNC workspace gets the **owner's**
 policy, enforced by the container, while their session menu shows
 **their own**. The two can differ. The container is configured from
 the owner's policy, so the menu can be more optimistic than what works,
@@ -83,6 +84,28 @@ never the reverse — within the limits of a
 [soft control](kasmvnc.md#what-is-enforced-and-what-is-only-soft): an
 occupant who restarts KasmVNC with their own configuration escapes it.
 :::
+
+## Size limits (KasmVNC only) {#size-limits}
+
+A policy can cap how much one transfer carries, per direction:
+
+```yaml
+spec:
+  clipboard:
+    maxCopyBytes: 1048576 # copy FROM the workspace, in bytes
+    maxPasteBytes: 1048576 # paste INTO the workspace, in bytes
+```
+
+- From `1` to `2147483647` bytes; absent means no limit.
+- The limit applies to **each format** of a transfer (plain text, HTML,
+  an image), not to their total. A format over the limit is dropped
+  whole, never truncated.
+- An oversized paste leaves the session clipboard **empty**.
+- Only `kasmvnc` applies them. On `vnc`, `rdp`, `ssh` and Selkies the
+  limits are **not enforced**: any size passes in an allowed direction.
+- Like the rest of the KasmVNC clipboard rules, this is the **owner's**
+  policy, applied at the workspace's next resume or reload, and a
+  [soft control](kasmvnc.md#what-is-enforced-and-what-is-only-soft).
 
 ## What the browser allows
 

@@ -263,7 +263,9 @@ is stamped into the connection token at session start and enforced by
 the proxy on the wire — no policy match means both directions denied
 while the session itself still opens. Templates and connection
 parameters can only restrict further, never widen. On KasmVNC the
-owner's policy is enforced inside the container instead. The full
+owner's policy is enforced inside the container instead, and only
+there do `maxCopyBytes` / `maxPasteBytes`
+([size limits](clipboard.md#size-limits)) apply. The full
 chain, what each browser allows and the behavior per protocol:
 [Clipboard](clipboard.md).
 

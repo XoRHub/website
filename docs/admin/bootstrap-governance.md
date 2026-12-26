@@ -38,7 +38,7 @@ may:
 | Images | the **whole enabled catalog** (`images: []`) — i.e. every `ghcr.io/xorhub/waas-workspace-images` image, see below |
 | Idle suspend | paused after **2 h** without a session (compute freed, home kept) |
 | Max lifetime | deleted after **336 h / 14 days** — **home volume included** (TTL contract) |
-| Clipboard | both directions allowed |
+| Clipboard | both directions allowed, no size limit |
 | File transfer (upload / download) | **denied** both ways (`defaultPolicy.fileTransfer: {}`, the field is absent from the rendered policy) |
 | Audio playback | allowed (`audio.playback: true`) |
 | Microphone | **denied** — opt-in, a live capture of the user's surroundings |

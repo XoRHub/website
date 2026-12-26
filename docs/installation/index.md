@@ -132,6 +132,26 @@ Check your kasmvnc templates against that list.
   not before.
 - These are **soft controls**: the session user owns Xvnc.
 
+### KasmVNC: clipboard size limits and one connection {#kasmvnc-one-connection}
+
+Also in 0.9.0:
+
+- **A second connection now closes the first one**, and the client no
+  longer reconnects by itself, see
+  [One connection per desktop](../concepts/kasmvnc.md#one-connection).
+- **A template setting a clipboard `size` key, `user_session.session_type`,
+  `user_session.new_session_disconnects_existing_exclusive_session`, or
+  `user_session.concurrent_connections_prompt` to anything but `false`**,
+  is rejected at its next `spec` change. Remove the keys. Once the
+  workspace resumes or reloads, they no longer have any effect.
+- **Move clipboard size limits to the policy.** A `size` set in a template
+  is replaced by the policy's
+  [`maxCopyBytes` / `maxPasteBytes`](../concepts/clipboard.md#size-limits),
+  and with none set there is **no limit**. The template editor's
+  *Clipboard max transfer size* row is gone.
+- **KasmVNC workspaces show `TemplateDrifted`** and pick up the new keys
+  at their next resume or reload.
+
 ## Uninstall
 
 ```sh
