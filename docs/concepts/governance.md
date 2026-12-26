@@ -29,7 +29,9 @@ flowchart TB
 - **[`WorkspacePolicy`](../reference/crds/workspacepolicy)**: priority,
   subjects (`User`/`Group`), image subset, limits (`maxWorkspaces`,
   `maxRunningWorkspaces`, `perWorkspace`, `aggregate`), lifecycle
-  (`idleSuspendAfter`, `maxLifetime`), clipboard rules, file transfer,
+  (`idleSuspendAfter`,
+  [`idleDisconnectAfter`](workspace-lifecycle.md#idle-disconnect),
+  `maxLifetime`), clipboard rules, file transfer,
   audio, watermark, override rights.
 - A user's **effective images** = enabled catalog ∩ policy `images` ∩
   image `allowedGroups` match. A template adds its own

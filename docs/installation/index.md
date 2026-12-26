@@ -169,6 +169,15 @@ Check your kasmvnc templates:
   stored template with an out-of-range or empty value keeps it until its
   `spec` next changes: that change is rejected until the value is fixed.
 
+### KasmVNC: no more 20-minute disconnect {#idle-disconnect}
+
+Also in 0.9.0, KasmVNC sessions are **no longer disconnected after 20
+minutes without input**. A forgotten tab now keeps its session open, so
+the workspace is not idle-suspended. To keep the old behavior, set
+[`lifecycle.idleDisconnectAfter: 20m`](../concepts/workspace-lifecycle.md#idle-disconnect)
+on your policies. It applies to every protocol, not only KasmVNC. Apply
+the new CRDs first (see [Upgrade](#upgrade)).
+
 ## Uninstall
 
 ```sh

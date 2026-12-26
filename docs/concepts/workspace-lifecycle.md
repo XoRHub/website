@@ -111,6 +111,52 @@ opposite kind**, then the schedule regains control:
 With no schedule, `spec.paused` is the only signal — pure manual
 pause/resume.
 
+## Idle disconnect {#idle-disconnect}
+
+An open session counts as activity, so a desktop left open in a forgotten
+tab is never idle-suspended. A
+[`WorkspacePolicy`](../reference/crds/workspacepolicy) can end such a
+session:
+
+```yaml
+spec:
+  lifecycle:
+    idleDisconnectAfter: 15m      # at least 2m
+    idleSuspendAfter: 2h          # then counts from the end of the session
+```
+
+**Nothing is disconnected for inactivity unless the policy sets this
+field**, on any protocol. It applies to workspaces and
+[remote workspaces](../guides/remote-workspaces.md), following the policy
+of the user who connects. A policy change applies at the next connection.
+
+- One minute before the end, the pane shows a warning with a **Stay
+  connected** button. Any input has the same effect.
+- Then the session is disconnected, with **Retry** to reconnect.
+- Activity is keyboard, mouse, pen, touch or wheel input, in the desktop
+  or the session menu. An upload from the session menu counts while it
+  runs.
+- In a split view, each pane counts on its own.
+
+### After a suspension
+
+If the workspace is paused or stopped while its page is open, the page
+says it has been suspended and offers **Resume**. It does not wake the
+workspace by itself. Opening the page of a workspace that is already down
+still resumes it. A split view pane only offers **Retry**.
+
+### Limits
+
+- This is a **soft control**, applied by the portal page: the user can
+  reconnect at once, and someone who alters the page is not disconnected.
+  It handles forgotten sessions, not a determined user.
+- Screen output is not activity: watching a video or a long build without
+  touching anything counts as idle.
+- Some input is not seen, so the session counts as idle: a gamepad on
+  Selkies, input in a second-screen window of the desktop client, and an
+  upload made inside the Selkies client.
+- If no policy can be resolved at connection, there is no disconnect.
+
 ## Applying config changes to a running workspace
 
 A workspace whose configuration changed while it runs (template edit,
