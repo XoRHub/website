@@ -378,7 +378,8 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   mounts it read-only at `<homeVolume.mountPath>/.vnc/kasmvnc.yaml`,
   KasmVNC's user-level file (the `.vnc` directory itself is an
   operator-managed emptyDir, so KasmVNC can still write there). The file
-  is the template's `config` with the policy-owned keys stamped last
+  is the template's `config`, then the owner's
+  [user settings](#kasmvnc-user-settings), then the keys WaaS owns, stamped last
   (see [KasmVNC sessions](kasmvnc.md#what-is-enforced-and-what-is-only-soft)),
   so it is mounted even when `config` is empty. The workspace owner can
   read the effective file with
@@ -430,6 +431,99 @@ Upgrading from 0.7.x? These settings moved from `spec.kasmvncConfig` and
   overwrites it.
 :::
 
+### User settings {#kasmvnc-user-settings}
+
+A template can let users set some KasmVNC settings on their own
+workspace. The list is closed:
+
+| Setting | `cat:` selector | Value |
+|---|---|---|
+| `encoding.max_frame_rate` | `cat:display` | integer, 1 to 120: images per second at most |
+| `encoding.rect_encoding_mode.min_quality` | `cat:display` | integer, 0 to 9: lowest image quality, while the screen changes fast |
+| `encoding.rect_encoding_mode.max_quality` | `cat:display` | integer, 0 to 9: highest image quality, once the screen settles |
+| `desktop.resolution.width` | `cat:display` | integer, 640 to 7680 |
+| `desktop.resolution.height` | `cat:display` | integer, 480 to 4320 |
+| `desktop.allow_resize` | `cat:display` | `true` or `false`: resize the desktop to the browser window |
+| `keyboard.raw_keyboard` | `cat:input` | `true` or `false`: send raw key codes, so the desktop's keyboard layout applies |
+
+#### Opening settings (admins) {#opening-kasmvnc-settings}
+
+```yaml
+spec:
+  protocols:
+    - name: kasmvnc
+      port: 6901
+      config: |
+        encoding:
+          max_frame_rate: 30
+      userParams: # names, or cat:display / cat:input
+        - encoding.max_frame_rate
+        - encoding.rect_encoding_mode.max_quality
+        - cat:input
+  overrides:
+    allowedFields: [protocolParams]
+```
+
+Users need both the names in [`userParams`](#what-userparams-delegates)
+and the `protocolParams` override right, in the template's
+`overrides.allowedFields` and not excluded by their
+[policy](governance.md#override-restriction). The template's `owner`
+skips the template side (`userParams` and `allowedFields`), platform
+admins skip both. The list and the bounds hold for everyone. Writers that
+bypass policy enforcement, such as GitOps tools, are held to the same
+rules, except the policy's side of the right.
+
+The bounds also apply to the template's own `config`: a value of one of
+these keys that is out of range or empty is refused. A quoted integer
+must be written plainly (`"30"`, not `"+30"` or `"030"`).
+
+#### Setting your own values (users) {#setting-kasmvnc-settings}
+
+There is **no portal form yet**. Set `overrides.protocolSettings` on the
+workspace, with every value written as a string:
+
+```yaml
+spec:
+  overrides:
+    protocolSettings:
+      encoding.max_frame_rate: "24"
+      keyboard.raw_keyboard: "true"
+```
+
+Over the REST API, send `protocolSettings` in the `overrides` of a
+workspace creation, or in the body of
+`PATCH /api/v1/workspaces/{id}/overrides`:
+
+```json
+{ "protocolSettings": { "encoding.max_frame_rate": "24" } }
+```
+
+The `PATCH` replaces the whole map, and `{}` clears it. A request that
+changes the settings is checked as a whole, so drop any entry that is no
+longer allowed.
+
+A running desktop keeps its current file: the new values apply at its
+**next restart** (resume or reload, see
+[Applying config changes](workspace-lifecycle.md#applying-config-changes-to-a-running-workspace)).
+
+#### Image quality
+
+- A `min_quality` above the `max_quality` in force (yours if you set it,
+  else the template's, else 8) is refused, so `min_quality` can never
+  raise the quality above that ceiling.
+- If you lower `max_quality` under the `min_quality` in force (yours,
+  else the template's, else 7), the desktop gets your value for both.
+
+#### When a setting is no longer allowed
+
+If the `protocolParams` right is withdrawn, the template no longer opens
+a setting, or a stored value no longer fits its bounds, the value is left
+out and the desktop uses the template's (or the image's) value. The
+workspace still resumes and reloads. Its card shows **settings not
+applied**, and the `ProtocolSettingsIgnored` status condition names the
+settings left out. As for any change to the file, a running desktop keeps
+its current one until its next restart.
+
 ## Creator overrides
 
 The template decides what workspace creators may deviate:
@@ -457,7 +551,8 @@ spec:
 
 `protocol` is still an accepted value but has nothing left to choose:
 a template declares a single protocol (`vnc` or `kasmvnc` on linux).
-`protocolParams` is the override that matters at connect time.
+`protocolParams` is the override that matters at connect time; on
+`kasmvnc` it gates the [user settings](#kasmvnc-user-settings).
 
 Merge semantics: env/volumes/mounts merge by name (workspace wins),
 nodeSelector merges key-wise, tolerations append, security contexts
@@ -546,6 +641,10 @@ policy's (the same intersection as for creation-time overrides). The template's
 `owner` skips the template side only, admins skip both. Without that
 right, a populated `userParams` grants nothing.
 
+On a `kasmvnc` entry, nothing is set at connect time: `userParams` names
+the [user settings](#kasmvnc-user-settings) that users set on their
+workspace.
+
 ## Protocol × feature matrix
 
 The in-cluster connection paths: VNC to a linux pod, brokered by guacd;
@@ -569,7 +668,7 @@ VNC, RDP and KasmVNC; Selkies has its own
 | Key remapping      | ✅ user preference                      | ✅ same                                                                                               | ❌ guacd protocols only |
 | Dynamic resize     | ✅                                      | ❌ no pod to resize in; guacd-native `resize-method` is the only candidate, unverified                | ✅ native              |
 | Multi-monitor      | ❌                                      | ❌                                                                                                    | ❌ not integrated      |
-| Live (no-reconnect) params | `disable-copy` / `disable-paste` only | same                                                                                          | image-quality preset (session menu) |
+| Live (no-reconnect) params | `disable-copy` / `disable-paste` only | same                                                                                          | ❌ |
 | Full screen        | ✅ + Keyboard Lock (Chromium only)      | ✅                                                                                                    | ✅ + Keyboard Lock     |
 | Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ no automatic reconnect: Retry opens a fresh session. [One connection per desktop](kasmvnc.md#one-connection), last one wins |
 | Post-creation overrides | ✅ protocol-independent (settings tab, applied by rollout) | ✅                                                                     | ✅                     |

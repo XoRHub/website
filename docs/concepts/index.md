@@ -43,5 +43,5 @@ The pages in this section cover each mechanism in depth:
 | [Placement](placement.md) | Which namespace workloads land in, naming, quotas per namespace |
 | [Volumes](volumes.md) | Home volume retention, reuse and quotas |
 | [Workspace deletion](workspace-deletion.md) | What gets destroyed, what survives, how to unblock a stuck teardown |
-| [KasmVNC sessions](kasmvnc.md) | Files, audio and quality in a KasmVNC session, the sidecar behind them, the policy fields that gate them |
+| [KasmVNC sessions](kasmvnc.md) | Files and audio in a KasmVNC session, the sidecar behind them, the policy fields that gate them |
 | [Selkies sessions](selkies.md) | linuxserver.io Selkies desktops served as they are: security, what the policy governs, the template settings, hardening (experimental) |
