@@ -87,17 +87,18 @@ below provides both.
 
 ### Staying connected
 
-- **Idle timeout**: the client disconnects after **20 minutes without
-  keyboard or mouse input**, and the pane says so. This is the client's
-  own default and it is not configurable from the portal. The template's
-  server-side inactivity disconnect (one of the
-  [Essentials](templates-and-protocols.md)) is a separate setting; the
-  client's 20 minutes applies on top of it.
+- **Idle timeout**: there is none by default. The portal disables the
+  client's own 20-minute cut; a session ends for inactivity only if the
+  policy sets
+  [`idleDisconnectAfter`](workspace-lifecycle.md#idle-disconnect). The
+  template's server-side inactivity disconnect (one of the
+  [Essentials](templates-and-protocols.md)) is a separate setting and
+  still applies when set.
 - **Lost connection**: the client does **not** reconnect by itself. The
   pane shows disconnected with **Retry**: click it once the network is
   back. The platform ends the session **30 s** (the reconnect grace) after
   its last stream drops.
-- **Retry** also appears after the idle timeout, or when another
+- **Retry** also appears after an idle disconnect, or when another
   connection took the desktop. It opens a **fresh session**; the desktop
   itself, and anything running in it, is still there.
 - The portal refreshes the session cookie in the background for as long
