@@ -115,17 +115,17 @@ environment at reconcile time. A policy edit marks the running workspace
 as drifted: the new settings apply at its next resume or manual reload,
 and a session shared with someone else follows the owner's policy.
 
-| Capability | State | How |
-|---|---|---|
-| Clipboard | enforced by policy | `true`, `in` (paste only), `out` (copy only) or `false` |
-| File transfer | enforced by policy | upload, download, both, or none |
-| Audio | enforced by policy | playback; the microphone has its own grant and is off without playback |
-| Printing | enforced by policy | on with the `download` right: a print job reaches the browser as a PDF |
-| Resize | supported (native) | the client resizes the remote display |
-| Key remap | unavailable | the portal's remap only runs in guacd sessions |
-| Watermark | unavailable, **not enforced** | a policy watermark is **not** applied |
-| Clipboard size limit | unavailable, **not enforced** | the policy's `maxCopyBytes` / `maxPasteBytes` are not applied |
-| Upload size limit | unavailable, **not enforced** | the policy's `fileTransfer.maxUploadBytes` is not applied |
+Which capabilities the policy governs on `selkies`, and which policy
+fields are **not** applied to it (watermark, clipboard and upload size
+limits), is in the [Protocol support](../reference/protocol-support.mdx)
+tables. How the governed ones behave here:
+
+- **Clipboard**: `true`, `in` (paste only), `out` (copy only) or `false`.
+- **File transfer**: upload, download, both, or none.
+- **Audio**: playback; the microphone has its own grant and is off
+  without playback.
+- **Printing**: on with the `download` right: a print job reaches the
+  browser as a PDF.
 
 **With no policy resolved, everything is off** (fail-closed). The policy
 fields themselves are documented once, in

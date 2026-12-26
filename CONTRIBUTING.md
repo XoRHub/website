@@ -50,6 +50,14 @@ npm run gen:crd                                  # regenerate, eyeball the pages
 
 Review the schema diff and commit (`docs: sync CRD schemas to waas vX.Y.Z`).
 
+The same sync refreshes `crd-schemas/support-matrix.json` (its ref is
+recorded in `crd-schemas/SUPPORT_MATRIX_REF`), the input of the first
+table of the [Protocol support](docs/reference/protocol-support.mdx)
+page (`npm run gen:matrix`). A waas ref that predates the file leaves
+the vendored copy untouched. The page's second table is written by
+hand: update it, and its "checked on" date, with any feature that
+changes what a protocol offers.
+
 ## Cutting a docs version (waas release)
 
 When waas publishes a `vX.Y.Z` tag, freeze the current docs as that
@@ -65,7 +73,7 @@ The equivalent by hand:
 
 ```sh
 node scripts/sync-crd-schemas.mjs --ref vX.Y.Z
-npm run gen:crd
+npm run gen
 npm run docusaurus docs:version vX.Y.Z
 # prune the previous release: remove its versioned_docs/version-<old>/
 # and versioned_sidebars/ entry, leave only vX.Y.Z in versions.json

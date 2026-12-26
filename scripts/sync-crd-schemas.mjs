@@ -15,9 +15,15 @@
  *
  * Both modes rewrite crd-schemas/WAAS_REF with the ref they synced
  * (the git ref for --ref, the checkout's HEAD for --local).
+ *
+ * Both also refresh crd-schemas/support-matrix.json, the input of the
+ * Protocol support page (scripts/generate-support-matrix.mjs), and
+ * record its ref in crd-schemas/SUPPORT_MATRIX_REF. A waas ref that
+ * predates the file is tolerated: the vendored copy and its ref are
+ * left as they are.
  */
 import {execFileSync} from 'node:child_process';
-import {copyFileSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs';
+import {copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const GROUP = 'waas.xorhub.io';
@@ -26,6 +32,11 @@ const SCHEMAS = ['workspace', 'workspacetemplate', 'workspacepolicy', 'workspace
   (k) => `${k}_${VERSION}.json`,
 );
 const OUT_DIR = join('crd-schemas', GROUP);
+const MATRIX = 'support-matrix.json';
+
+// Round-trip through JSON.parse so a truncated download fails here,
+// not later at generation time.
+const writeJson = (dest, text) => writeFileSync(dest, JSON.stringify(JSON.parse(text), null, 2) + '\n');
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -43,9 +54,12 @@ if (!ref === !local) {
 mkdirSync(OUT_DIR, {recursive: true});
 
 let syncedRef;
+let matrixText;
 if (local) {
   const src = join(local, 'crd-schemas', GROUP);
   for (const f of SCHEMAS) copyFileSync(join(src, f), join(OUT_DIR, f));
+  const matrix = join(local, 'crd-schemas', MATRIX);
+  if (existsSync(matrix)) matrixText = readFileSync(matrix, 'utf8');
   syncedRef = execFileSync('git', ['-C', local, 'rev-parse', '--short', 'HEAD'])
     .toString()
     .trim();
@@ -57,14 +71,27 @@ if (local) {
       console.error(`GET ${base}/${f} -> ${res.status}`);
       process.exit(1);
     }
-    // Round-trip through JSON.parse so a truncated download fails here,
-    // not later at generation time.
-    writeFileSync(join(OUT_DIR, f), JSON.stringify(JSON.parse(await res.text()), null, 2) + '\n');
+    writeJson(join(OUT_DIR, f), await res.text());
+  }
+  const url = `https://raw.githubusercontent.com/XoRHub/waas/${ref}/crd-schemas/${MATRIX}`;
+  const res = await fetch(url);
+  // Only "not there" is tolerated: any other failure stops the sync.
+  if (res.ok) matrixText = await res.text();
+  else if (res.status !== 404) {
+    console.error(`GET ${url} -> ${res.status}`);
+    process.exit(1);
   }
   syncedRef = ref;
 }
 
 writeFileSync(join('crd-schemas', 'WAAS_REF'), syncedRef + '\n');
+if (matrixText === undefined) {
+  console.warn(`waas@${syncedRef} has no crd-schemas/${MATRIX}: vendored copy kept as is`);
+} else {
+  writeJson(join('crd-schemas', MATRIX), matrixText);
+  writeFileSync(join('crd-schemas', 'SUPPORT_MATRIX_REF'), syncedRef + '\n');
+  console.log(`Synced ${MATRIX} from waas@${syncedRef}`);
+}
 const files = readdirSync(OUT_DIR).filter((f) => f.endsWith('.json'));
 console.log(`Synced ${files.length} schemas from waas@${syncedRef} into ${OUT_DIR}/`);
-console.log('Review the diff, then regenerate the pages: npm run gen:crd');
+console.log('Review the diff, then regenerate the pages: npm run gen');

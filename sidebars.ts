@@ -53,6 +53,7 @@ const sidebars: SidebarsConfig = {
       link: {type: 'doc', id: 'images/index'},
       items: ['images/build-your-own'],
     },
+    'reference/protocol-support',
     'troubleshooting',
     'accepted-limitations',
   ],

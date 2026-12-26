@@ -238,8 +238,8 @@ before granting such a template.
 those images). `kasmvnc` is for the official `kasmweb/*`
 images and their native web client, under the experimental caveat
 above; `selkies` is for the linuxserver.io Selkies images, also
-experimental ([Selkies sessions](selkies.md)). See the [protocol capability matrix](#protocol--feature-matrix)
-below.
+experimental ([Selkies sessions](selkies.md)). See
+[Protocol support](../reference/protocol-support.mdx) for what each one offers.
 
 ### Credentials
 
@@ -662,44 +662,27 @@ On a `kasmvnc` entry, nothing is set at connect time: `userParams` names
 the [user settings](#kasmvnc-user-settings) that users set on their
 workspace.
 
-## Protocol × feature matrix
+## Protocol support
 
-The in-cluster connection paths: VNC to a linux pod, brokered by guacd;
-KasmVNC and Selkies, reverse-proxied by wwt (the matrix below covers
-VNC, RDP and KasmVNC; Selkies has its own
-[capability table](selkies.md#what-a-session-offers-and-who-controls-it)); and — once Windows workspaces exist
-(**Not Implemented Yet**) — RDP to a KubeVirt VM through guacd.
+What each protocol offers (clipboard, file transfer, audio, watermark,
+resize, full screen, microphone, session sharing and the rest), and
+which of it the policy governs, is one page:
+[Protocol support](../reference/protocol-support.mdx). `rdp` to a
+KubeVirt VM is **Not Implemented Yet**: today it only runs on
+[remote workspaces](../guides/remote-workspaces).
 
-| Feature            | VNC (linux pod)                         | RDP (windows VM — Not Implemented Yet)                                                                | KasmVNC (experimental) |
-| ------------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------- |
-| Audio playback     | ✅ (`enable-audio` + `exposeAudioPort`); policy `audio.playback` **not** applied | ⚙️ guacd's RDP audio channel, on unless `disable-audio` is set; policy `audio.playback` **not** applied; no `exposeAudioPort`, PulseAudio is a WaaS-image thing | ✅ policy-gated (`audio.playback`), session-menu toggle |
-| Microphone         | ❌                                      | ⚙️ `enable-audio-input` exists but the web client has no capture wiring — inert, and not gated by policy `audio.microphone` either | ✅ policy-gated (`audio.microphone`), session-menu toggle (the browser needs HTTPS) |
-| [Governed clipboard](clipboard.md) | ✅ live                 | ✅ by design, text only (same filter) — not verified in a live session                                | ✅ container-side      |
-| Persistent home    | ✅                                      | ✅                                                                                                    | ✅                     |
-| Concurrent shared volume | ❌ the home is RWO; `homeVolumeName` reuses a volume one workspace after another, it does not share it | ❌                                                              | ❌                     |
-| File transfer      | 🚫 platform-blocked                     | 🚫                                                                                                    | ✅ policy-gated (`fileTransfer`), session-menu Files: list, download, upload into `~/Uploads` |
-| Printing           | ❌                                      | ❌                                                                                                    | ⚙️ policy-gated, follows `download` |
-| Watermark          | ❌                                      | ❌                                                                                                    | ✅ policy `watermark` text |
-| Session recording  | 🚫 platform-blocked                     | 🚫                                                                                                    | ❌                     |
-| Keyboard layout    | N/A (direct keysyms)                    | ✅ `server-layout`, auto-detected from the browser locale                                             | N/A                    |
-| Key remapping      | ✅ user preference                      | ✅ same                                                                                               | ❌ guacd protocols only |
-| Dynamic resize     | ✅                                      | ❌ no pod to resize in; guacd-native `resize-method` is the only candidate, unverified                | ✅ native              |
-| Multi-monitor      | ❌                                      | ❌                                                                                                    | ❌ not integrated      |
-| Live (no-reconnect) params | `disable-copy` / `disable-paste` only | same                                                                                          | ❌ |
-| Full screen        | ✅ + Keyboard Lock (Chromium only)      | ✅                                                                                                    | ✅ + Keyboard Lock     |
-| Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ no automatic reconnect: Retry opens a fresh session. [One connection per desktop](kasmvnc.md#one-connection), last one wins |
-| Post-creation overrides | ✅ protocol-independent (settings tab, applied by rollout) | ✅                                                                     | ✅                     |
+Not tied to a protocol:
 
-Legend: ✅ supported · ⚙️ advanced/YAML only · 🚫 deliberately blocked
-for everyone (on guacd protocols, until the feature ships with its own
-policy gate) · ❌ absent · N/A not applicable.
+- **No concurrent shared volume**: the home is RWO; `homeVolumeName`
+  reuses a volume one workspace after another, it does not share it.
+- **Post-creation overrides** work the same on every protocol (settings
+  tab, applied by rollout).
+- **Retry** opens a fresh connection on every protocol; there is no
+  automatic reconnect.
+- **Live (no-reconnect) parameters**: `disable-copy` / `disable-paste`
+  only, on the guacd protocols.
 
-:::caution The RDP column is design, not a verified session
-Windows workspaces are **Not Implemented Yet**. The column describes
-what guacd will do against a KubeVirt VM's own RDP server; none of it
-has been exercised in a live session, so read it as the intended
-behavior, not as something you can set up today.
-:::
+### VNC audio {#vnc-audio}
 
 Server-side **audio** needs two things: the `enable-audio` session
 parameter and `exposeAudioPort: true` on the `vnc` protocol entry —

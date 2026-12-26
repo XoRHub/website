@@ -28,8 +28,9 @@ jobs:
       - run: uv run scripts/tests/test_waas_migrate.py
       - run: npm ci
       - run: npm run typecheck
-      # prebuild regenerates the CRD reference pages from the vendored
-      # schemas (npm run gen:crd), then Docusaurus builds every version.
+      # prebuild regenerates the CRD reference pages and the protocol
+      # support data from crd-schemas/ (npm run gen), then Docusaurus
+      # builds every version.
       - run: npm run build
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

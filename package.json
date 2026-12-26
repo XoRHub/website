@@ -6,9 +6,11 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "gen:crd": "node scripts/generate-crd-docs.mjs",
-    "prestart": "npm run gen:crd",
+    "gen:matrix": "node scripts/generate-support-matrix.mjs",
+    "gen": "npm run gen:crd && npm run gen:matrix",
+    "prestart": "npm run gen",
     "start": "docusaurus start",
-    "prebuild": "npm run gen:crd",
+    "prebuild": "npm run gen",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",

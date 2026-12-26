@@ -29,6 +29,10 @@ npm run build   # full production build (all versions)
   `scripts/sync-crd-schemas.mjs` refreshes them,
   `scripts/generate-crd-docs.mjs` renders the pages (wired as
   `pre`-scripts of `start`/`build`).
+- The first table of the **Protocol support** page is generated the
+  same way from `crd-schemas/support-matrix.json`
+  (`scripts/generate-support-matrix.mjs`); its second table is
+  maintained by hand.
 - Screenshots/diagrams still to produce are tracked in
   [IMAGES_TODO.md](IMAGES_TODO.md); the pages reference gray
   placeholders under `static/img/placeholders/` in the meantime.

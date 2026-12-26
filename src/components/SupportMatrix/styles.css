@@ -1,0 +1,55 @@
+/* SupportMatrix — tables of the Protocol support page. */
+
+.spm-wrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.spm {
+  display: table;
+  font-size: 0.85rem;
+}
+
+.spm thead th {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.spm tbody th {
+  text-align: left;
+  min-width: 13rem;
+}
+
+.spm tbody td {
+  text-align: center;
+  vertical-align: top;
+}
+
+/* Hand-written cells carry a sentence next to the verdict. */
+.spm tbody td p {
+  margin: 0;
+}
+
+.spm-nogroup {
+  border-bottom: none;
+}
+
+.spm-sub {
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.spm-notes {
+  font-size: 0.85rem;
+}
+
+.spm-notes li:target {
+  background: var(--ifm-color-warning-contrast-background);
+}
+
+.spm-flag {
+  display: block;
+  margin: 0.2rem auto 0;
+  width: fit-content;
+}
