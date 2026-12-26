@@ -448,6 +448,12 @@ workspace. The list is closed:
 
 #### Opening settings (admins) {#opening-kasmvnc-settings}
 
+In the template editor's **Protocols** tab, switch each setting of a
+`kasmvnc` entry between **locked** and **user**, or allow a whole
+category. The values themselves stay in `config`. Users also need
+`protocolParams` ticked in the **User overrides** tab; the editor warns
+you when it is not. In YAML:
+
 ```yaml
 spec:
   protocols:
@@ -479,8 +485,13 @@ must be written plainly (`"30"`, not `"+30"` or `"030"`).
 
 #### Setting your own values (users) {#setting-kasmvnc-settings}
 
-There is **no portal form yet**. Set `overrides.protocolSettings` on the
-workspace, with every value written as a string:
+In the portal, the settings open to you are under **Your settings**, in
+the creation dialog and in the workspace's connection settings. Leave a
+field empty to keep the template's value (or the image's, if the template
+sets none).
+
+In YAML, set `overrides.protocolSettings` on the workspace, with every
+value written as a string:
 
 ```yaml
 spec:
@@ -500,7 +511,8 @@ workspace creation, or in the body of
 
 The `PATCH` replaces the whole map, and `{}` clears it. A request that
 changes the settings is checked as a whole, so drop any entry that is no
-longer allowed.
+longer allowed. The workspace's `settableProtocolSettings` field lists the
+names its creator may set today.
 
 A running desktop keeps its current file: the new values apply at its
 **next restart** (resume or reload, see
@@ -523,6 +535,11 @@ workspace still resumes and reloads. Its card shows **settings not
 applied**, and the `ProtocolSettingsIgnored` status condition names the
 settings left out. As for any change to the file, a running desktop keeps
 its current one until its next restart.
+
+The connection settings also list the stored values whose setting is no
+longer open to you. Saving a change to your settings removes them; to
+remove them without changing anything else, tick **Remove them when I
+save**.
 
 ## Creator overrides
 
