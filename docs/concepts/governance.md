@@ -287,6 +287,13 @@ behavior before the fields existed.
   section independently per direction. Listing needs either direction.
   On KasmVNC and Selkies, granting `download` also turns printing on
   (print-to-PDF then download is the same egress class).
+- **`fileTransfer.maxUploadBytes`** (optional, **KasmVNC only**) caps one
+  upload request, in bytes, `1024` at least; absent means no policy limit.
+  It counts the whole request (all the files together, plus a little
+  encoding overhead), so a file of exactly the limit is refused. The
+  template's [`agent.files.maxUploadSize`](kasmvnc.md#configuring-the-agent)
+  still applies and the smaller of the two wins. It is **not applied** on
+  Selkies or on the guacd protocols (vnc, rdp, ssh).
 - **`audio`** (`playback`, `microphone`) gates the session's sound per
   direction: the workspace's sound in the browser, and the browser's
   microphone into the workspace. It is enforced on **KasmVNC and Selkies only**
