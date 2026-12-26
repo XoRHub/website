@@ -36,14 +36,13 @@ const CRDS = [
 
 const waasRef = readFileSync(join('crd-schemas', 'WAAS_REF'), 'utf8').trim();
 
-/** Escape prose blocks for MDX: only MDX-hostile characters. */
+/** Upstream prose as JS string literals, one <p> per paragraph: as raw
+ * MDX, an `export`/`import` paragraph would execute at build time. */
 function prose(text) {
   return String(text)
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('{', '&#123;')
-    .replaceAll('}', '&#125;');
+    .split(/\n{2,}/)
+    .map((p) => `<p>{${JSON.stringify(p)}}</p>`)
+    .join('\n\n');
 }
 
 /** The k8s resource.Quantity pattern — too noisy to print, so it

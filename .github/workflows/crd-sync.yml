@@ -1,0 +1,141 @@
+# Keep the vendored CRD schemas in step with waas main.
+#
+# Two triggers:
+#  - schedule: daily pull of the waas main HEAD (public repo, no
+#    cross-repo token); a no-op when the schemas are unchanged, even if
+#    main moved. GitHub disables cron workflows after 60 days without
+#    repo activity — re-enable from the Actions tab;
+#  - workflow_dispatch: run it by hand.
+#
+# Unlike version-cut, the PR is squash-merged without review, once
+# typecheck and build pass: nothing done with GITHUB_TOKEN triggers the
+# pull_request or push runs of deploy.yml, hence the build here and the
+# explicit deploy dispatch. `build` runs third-party code with a
+# read-only token; `publish` can write and never runs npm.
+# version-cut also writes crd-schemas (at a tag): its open PR may then conflict.
+name: crd-sync
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: crd-sync
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.sync.outputs.sha }}
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5
+
+      - name: Sync CRD schemas at waas main
+        id: sync
+        run: |
+          SHA=$(git ls-remote https://github.com/XoRHub/waas refs/heads/main)
+          SHA=${SHA%%[[:space:]]*}
+          if ! [[ $SHA =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::cannot resolve waas main (got '$SHA')"; exit 1
+          fi
+          node scripts/sync-crd-schemas.mjs --ref "$SHA"
+          # WAAS_REF alone moving is not a change.
+          CHANGED=$(git status --porcelain -- crd-schemas/waas.xorhub.io)
+          if [ -z "$CHANGED" ]; then
+            echo "schemas unchanged at waas@$SHA, nothing to sync"; exit 0
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.sync.outputs.changed
+        run: npm ci
+      - if: steps.sync.outputs.changed
+        run: npm run typecheck
+      - if: steps.sync.outputs.changed
+        run: npm run build
+
+  # Runs even with nothing to sync, to catch up a missed deploy.
+  publish:
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.build.outputs.changed
+        with:
+          ref: main
+
+      # Runner's own node: no toolchain cache shared with `build`.
+      - name: Sync CRD schemas at the built sha
+        if: needs.build.outputs.changed
+        env:
+          SHA: ${{ needs.build.outputs.sha }}
+        run: node scripts/sync-crd-schemas.mjs --ref "$SHA"
+
+      # Fixed branch: a sync PR left open by a failed run is updated.
+      # sign-commits: main requires signed commits.
+      - name: Open or update the sync PR
+        id: pr
+        if: needs.build.outputs.changed
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
+        with:
+          branch: crd-sync
+          base: main
+          add-paths: crd-schemas
+          sign-commits: true
+          commit-message: "chore: sync CRD schemas from waas ${{ needs.build.outputs.sha }}"
+          title: "chore: sync CRD schemas from waas ${{ needs.build.outputs.sha }}"
+          body: |
+            CRD schemas synced at waas main `${{ needs.build.outputs.sha }}`.
+            Generated and merged by the `crd-sync` workflow after
+            typecheck and build passed.
+
+      - name: Merge
+        id: merge
+        if: steps.pr.outputs.pull-request-number
+        env:
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
+
+      # Dispatch unless the last deploy is of main's HEAD and succeeded or
+      # is still running (covers the merge above and an earlier missed one).
+      - name: Deploy main if needed
+        run: |
+          MAIN=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          export MAIN
+          DONE=$(gh run list --workflow deploy.yml --branch main --limit 30 \
+            --json event,headSha,status,conclusion --jq '
+              [.[] | select(.event != "pull_request")][0]
+              | .headSha == env.MAIN and (.status != "completed" or .conclusion == "success")')
+          if [ "$DONE" = true ]; then
+            echo "main@$MAIN deployed or deploying"; exit 0
+          fi
+          for i in 1 2 3; do
+            gh workflow run deploy.yml --ref main && exit 0
+            sleep $((i * 10))
+          done
+          echo "::error::cannot dispatch deploy.yml for main@$MAIN"; exit 1
+
+      - name: Delete the sync branch
+        if: always() && steps.merge.outcome == 'success'
+        continue-on-error: true
+        run: gh api -X DELETE "repos/$GH_REPO/git/refs/heads/crd-sync"

@@ -46,6 +46,7 @@ npm run typecheck
 | What | Where |
 |---|---|
 | CRD schema sync (from waas, ref pinned) | `scripts/sync-crd-schemas.mjs`, `crd-schemas/WAAS_REF` |
+| CRD schema auto-sync from waas main (daily, merged without review, deploys) | `.github/workflows/crd-sync.yml` |
 | CRD page generator | `scripts/generate-crd-docs.mjs` (`npm run gen:crd`) |
 | Docs version cut (on waas release) | `.github/workflows/version-cut.yml`; procedure in CONTRIBUTING.md |
 | Pages deploy | `.github/workflows/deploy.yml` (build PRs, deploy main) |
