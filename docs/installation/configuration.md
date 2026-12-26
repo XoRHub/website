@@ -185,7 +185,8 @@ not have is admitted, then goes `Failed` with the denial reason.
 The `waas-agent` next to a kasmvnc desktop accepts uploads up to its
 template's `agent.files.maxUploadSize`, `1Gi` by default (see
 [Configuring the agent](../concepts/kasmvnc.md#configuring-the-agent)).
-The chart has no value for it.
+The chart has no value for it. A policy can lower the limit for its users
+with [`fileTransfer.maxUploadBytes`](../concepts/governance.md#file-transfer-audio-and-watermark).
 
 The upload also crosses your ingress or gateway, which has its own body
 limit. **The chart does not set it**: it depends on your controller and

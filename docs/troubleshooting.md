@@ -207,8 +207,10 @@ silently. See
 
 How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
 
-- **Upload fails with 413**: the file is over the template's
-  `agent.files.maxUploadSize` (1Gi by default), or over your ingress
+- **Upload fails with 413**: the whole upload request (all its files, plus
+  a little encoding overhead) is over the template's
+  `agent.files.maxUploadSize` (1Gi by default), your policy's
+  `fileTransfer.maxUploadBytes`, or your ingress
   controller's body limit (1m by default on ingress-nginx). The chart
   sets no body limit: raise your controller's to match, see
   [Configuration](installation/configuration#kasmvnc-uploads).

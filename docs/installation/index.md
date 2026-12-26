@@ -109,6 +109,10 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
 - Upgrade the app along with the chart: an operator older than 0.9.0 ignores
   the new envs and silently runs without the agent.
 - If you mirror images, mirror `<image.registry>/waas-agent:<tag>`.
+- The new policy field
+  [`fileTransfer.maxUploadBytes`](../concepts/governance.md#file-transfer-audio-and-watermark)
+  is applied by the gateway (`wwt`): an older gateway ignores it, so upgrade
+  it too before relying on the limit.
 
 ### KasmVNC options are locked down {#kasmvnc-lockdown}
 

@@ -65,9 +65,13 @@ hidden.
   upload into one lands on the home volume, hidden behind the mount in
   the desktop.
 
-The upload cap is the template's (`agent.files.maxUploadSize`, see
-[Configuring the agent](#configuring-the-agent)), and your ingress must
-accept bodies of the same size, see
+The size cap applies to one upload request, all its files together: the
+smaller of the template's `agent.files.maxUploadSize` (see
+[Configuring the agent](#configuring-the-agent)) and the connecting user's
+policy [`fileTransfer.maxUploadBytes`](governance.md#file-transfer-audio-and-watermark).
+The request is slightly larger than its files, so a file of exactly the
+limit is refused. The Files section shows the limit. Your ingress must
+accept bodies of the template's size, see
 [Configuration](../installation/configuration.md#kasmvnc-uploads).
 
 ### Audio
