@@ -86,18 +86,29 @@ below provides both.
   server-side inactivity disconnect (one of the
   [Essentials](templates-and-protocols.md)) is a separate setting; the
   client's 20 minutes applies on top of it.
-- **Lost connection**: the client reconnects by itself (a few retries,
-  seconds apart). The platform keeps the session open for a **30 s
-  reconnect grace** after the last stream drops, so a network blip does
-  not end it.
-- **Retry** appears once the client gives up (idle timeout, retries
-  exhausted, session ended). It opens a **fresh session**; the desktop
+- **Lost connection**: the client does **not** reconnect by itself. The
+  pane shows disconnected with **Retry**: click it once the network is
+  back. The platform ends the session **30 s** (the reconnect grace) after
+  its last stream drops.
+- **Retry** also appears after the idle timeout, or when another
+  connection took the desktop. It opens a **fresh session**; the desktop
   itself, and anything running in it, is still there.
 - The portal refreshes the session cookie in the background for as long
-  as the tab is open, so reconnects keep authenticating past the
-  connection token's lifetime. A tab that stopped refreshing (closed,
-  frozen) fails its reconnect once the token has expired, and Retry is
-  the way back.
+  as the tab is open, so an open desktop keeps authenticating past the
+  connection token's lifetime.
+
+### One connection per desktop {#one-connection}
+
+A KasmVNC desktop accepts **one live connection at a time, and the last
+one wins**. Opening it in another tab, pane, browser or device (or by
+another person) disconnects the older window, which shows disconnected
+with **Retry** and a hint that the desktop may be open elsewhere. Retry
+takes the desktop back.
+
+- **No sharing for now**: two people cannot watch or use the same desktop
+  at once.
+- KasmVNC's own dual screen (the extra screen window) still works: it does
+  not count as a second connection.
 
 ## The waas-agent
 
@@ -231,9 +242,10 @@ another configuration or environment:
 - **Clipboard DLP.** Denying clipboard in the owner's policy disables
   copy and paste inside KasmVNC itself, not only in the portal, through
   keys the operator stamps over the template's `config` (listed in
-  [Clipboard](clipboard.md#kasmvnc)). The other clipboard keys (`size`, `allow_mimetypes`,
-  `delay_between_operations`, `primary_clipboard_enabled`) stay the
-  admin's to set in `config`. It holds against the browser client, not
+  [Clipboard](clipboard.md#kasmvnc)). The policy's
+  [size limits](clipboard.md#size-limits) are applied the same way. The
+  other clipboard keys (`allow_mimetypes`, `delay_between_operations`,
+  `primary_clipboard_enabled`) stay the admin's to set in `config`. It holds against the browser client, not
   against an occupant who restarts the server with their own file.
 - **Image side services.** The `kasmweb/*` images ship the Kasm
   platform's closed-source side services and start each one unless its
@@ -257,13 +269,17 @@ who restarts Xvnc.
 
 #### Keys WaaS forces
 
-The operator stamps these over the template's `config`, and a template
-setting any of them is refused:
+The operator controls these whatever the template's `config` says, and a
+template setting any of them is refused:
 
 | Key in `kasmvnc.yaml` | Value |
 |---|---|
 | `data_loss_prevention.clipboard.server_to_client.enabled` | the owner's policy |
 | `data_loss_prevention.clipboard.client_to_server.enabled` | the owner's policy |
+| `data_loss_prevention.clipboard.server_to_client.size` | the owner's policy `maxCopyBytes`; removed when unset (no limit) |
+| `data_loss_prevention.clipboard.client_to_server.size` | the owner's policy `maxPasteBytes`; removed when unset (no limit) |
+| `user_session.session_type` | `exclusive` ([one connection per desktop](#one-connection)) |
+| `user_session.new_session_disconnects_existing_exclusive_session` | `true`: the last connection wins |
 | `data_loss_prevention.watermark.text.template` | the owner's policy, only when it has a watermark |
 | `data_loss_prevention.watermark.image` | never stamped, only refused: it conflicts with the text |
 | `runtime_configuration.allow_client_to_override_kasm_server_settings` | `false` |
@@ -279,6 +295,7 @@ A template's `config` may not set these either:
 |---|---|
 | `data_loss_prevention.logging.level` other than `off` or `info` | verbose logs record keystrokes and clipboard content |
 | `data_loss_prevention.watermark.tint`, `.location`, `.repeat_spacing`, `.text.font_size`, `.text.angle`, and `.text.font` other than `auto` | they can hide the policy watermark |
+| `user_session.concurrent_connections_prompt` other than `false` | the desktop would refuse every connection, even the first; also removed from the rendered file |
 | `network` (the whole section) | it can cut the platform proxy off the desktop, or expose the desktop elsewhere |
 | `server.http.httpd_directory` | it replaces the files the desktop serves |
 | `server.advanced.kasm_password_file` | it replaces the session's authentication |

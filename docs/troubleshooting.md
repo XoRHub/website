@@ -227,7 +227,8 @@ How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
   HTTPS. A plain-HTTP deployment has no microphone, and a refused
   permission or a missing device reads the same.
 - **The template editor flags a key in the YAML tab**: a key owned by
-  WaaS (clipboard DLP, watermark, runtime override settings) or one the
+  WaaS (clipboard DLP and size limits, watermark, session and runtime
+  override settings) or one the
   image does not support. Use **Remove**: the API refuses to save while
   a WaaS-owned key is set, and an unsupported one would stop KasmVNC
   from starting. See
@@ -238,6 +239,13 @@ How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
   template stored before the upgrade is only refused once its `spec`
   changes, see the
   [upgrade notes](installation/index.md#kasmvnc-lockdown).
+- **The desktop shows disconnected with Retry**: it was opened in another
+  tab or device (the
+  [last connection wins](concepts/kasmvnc.md#one-connection)), or the
+  network dropped. Click **Retry**.
+- **A large copy or paste does nothing**, or the paste leaves the desktop
+  clipboard empty: it is over the policy's
+  [size limit](concepts/clipboard.md#size-limits).
 
 ## Workspace stuck in Terminating
 

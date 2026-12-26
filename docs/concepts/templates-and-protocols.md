@@ -389,7 +389,7 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   Kasm catalog synced from the registry, see
   [Kasm catalog](../images/index.md#kasm-registry-api)); the `kasmweb/*` 1.19.0 images bundle KasmVNC
   1.5.1. Units: `user_session.idle_timeout` is in **seconds** (or
-  `never`), the clipboard `size` keys are in **bytes** (or `unlimited`).
+  `never`).
 - **Keys with no default.** A key the image leaves empty
   (such as `keyboard.remap_keys`) has no shape
   to offer a control for: it is not listed in **Advanced**, only the
@@ -412,8 +412,9 @@ Upgrading from 0.7.x? These settings moved from `spec.kasmvncConfig` and
 :::
 
 :::warning Keys the template may not set
-- The keys **WaaS** owns (clipboard DLP and watermark from the policy,
-  the forced runtime override settings) are refused in `config` (webhook
+- The keys **WaaS** owns (clipboard DLP, its size limits and watermark
+  from the policy, the forced session and runtime override settings) are
+  refused in `config` (webhook
   and API; the editor flags them with a **Remove** action, and the API
   refuses the save while they are set). Set clipboard (see
   [Clipboard](clipboard.md#kasmvnc)) and watermark in the
@@ -570,7 +571,7 @@ VNC, RDP and KasmVNC; Selkies has its own
 | Multi-monitor      | ❌                                      | ❌                                                                                                    | ❌ not integrated      |
 | Live (no-reconnect) params | `disable-copy` / `disable-paste` only | same                                                                                          | image-quality preset (session menu) |
 | Full screen        | ✅ + Keyboard Lock (Chromium only)      | ✅                                                                                                    | ✅ + Keyboard Lock     |
-| Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ the client reports its own state and reconnects by itself (the portal keeps the session cookie fresh), then Retry opens a fresh session |
+| Retry / reconnect  | ✅ Retry opens a fresh connection       | ✅                                                                                                    | ✅ no automatic reconnect: Retry opens a fresh session. [One connection per desktop](kasmvnc.md#one-connection), last one wins |
 | Post-creation overrides | ✅ protocol-independent (settings tab, applied by rollout) | ✅                                                                     | ✅                     |
 
 Legend: ✅ supported · ⚙️ advanced/YAML only · 🚫 deliberately blocked

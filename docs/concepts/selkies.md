@@ -124,6 +124,7 @@ and a session shared with someone else follows the owner's policy.
 | Resize | supported (native) | the client resizes the remote display |
 | Key remap | unavailable | the portal's remap only runs in guacd sessions |
 | Watermark | unavailable, **not enforced** | a policy watermark is **not** applied |
+| Clipboard size limit | unavailable, **not enforced** | the policy's `maxCopyBytes` / `maxPasteBytes` are not applied |
 
 **With no policy resolved, everything is off** (fail-closed). The policy
 fields themselves are documented once, in
