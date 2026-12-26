@@ -110,6 +110,28 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
   the new envs and silently runs without the agent.
 - If you mirror images, mirror `<image.registry>/waas-agent:<tag>`.
 
+### KasmVNC options are locked down {#kasmvnc-lockdown}
+
+Also in 0.9.0, WaaS forces or refuses a set of `kasmvnc.yaml` keys and
+environment variables, listed in
+[Locked-down options](../concepts/kasmvnc.md#locked-down-options).
+Check your kasmvnc templates against that list.
+
+- **A stored template that does not comply keeps working** until its
+  `spec` next changes: that change is rejected until the template
+  complies. A metadata-only update still goes through. Until you fix the
+  template, the refused `config` keys it holds **still apply**; the
+  refused environment variables are already left out of the pod.
+- **A stored workspace override** holding a refused variable does not
+  block the workspace. It is checked again only when the override `env`
+  or the template reference changes, and the operator leaves the
+  variable out of the pod.
+- **KasmVNC workspaces show `TemplateDrifted`** after the upgrade, and
+  get the forced keys at their next
+  [resume or reload](../concepts/workspace-lifecycle.md#applying-config-changes-to-a-running-workspace),
+  not before.
+- These are **soft controls**: the session user owns Xvnc.
+
 ## Uninstall
 
 ```sh

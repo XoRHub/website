@@ -391,21 +391,20 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
   1.5.1. Units: `user_session.idle_timeout` is in **seconds** (or
   `never`), the clipboard `size` keys are in **bytes** (or `unlimited`).
 - **Keys with no default.** A key the image leaves empty
-  (`data_loss_prevention.watermark`, `keyboard.remap_keys`) has no shape
+  (such as `keyboard.remap_keys`) has no shape
   to offer a control for: it is not listed in **Advanced**, only the
   YAML tab can set it. The user key-remap preference does not apply to
   KasmVNC; set `keyboard.remap_keys` here instead.
 - **Resolution and frame rate go in `config`.** The file is merged over
-  the image's defaults and wins over the image's env-derived flags, so
-  `VNC_RESOLUTION`, `MAX_FRAME_RATE` and `VNCOPTIONS` are ignored for
-  any key the YAML covers.
+  the image's defaults, and its resolution and frame rate win over
+  `VNC_RESOLUTION` and `MAX_FRAME_RATE`.
 - **Applying a change.** The ConfigMap is updated at once, but a running
   workspace keeps its current file: it shows `TemplateDrifted` and picks
   the new file up at its next resume or reload (see
   [Applying config changes](workspace-lifecycle.md#applying-config-changes-to-a-running-workspace)).
-- **Trust.** `config` can loosen security-relevant KasmVNC settings
-  (TLS, authentication files). Templates are admin-written, so that is
-  the admin's call.
+- **Trust.** Templates are admin-written, but `config` may not undo the
+  governance or break the session: see
+  [Locked-down options](kasmvnc.md#locked-down-options).
 
 :::note
 Upgrading from 0.7.x? These settings moved from `spec.kasmvncConfig` and
@@ -413,17 +412,18 @@ Upgrading from 0.7.x? These settings moved from `spec.kasmvncConfig` and
 :::
 
 :::warning Keys the template may not set
-- The keys the **policy** owns — the clipboard DLP keys,
-  `runtime_configuration.allow_client_to_override_kasm_server_settings`
-  and the watermark — are refused in `config` (webhook and API; the
-  editor flags them with a **Remove** action, and the API refuses the
-  save while they are set). Set clipboard (see
+- The keys **WaaS** owns (clipboard DLP and watermark from the policy,
+  the forced runtime override settings) are refused in `config` (webhook
+  and API; the editor flags them with a **Remove** action, and the API
+  refuses the save while they are set). Set clipboard (see
   [Clipboard](clipboard.md#kasmvnc)) and watermark in the
   [policy](governance.md) instead.
+- Some other keys, values and environment variables are refused too: see
+  [Locked-down options](kasmvnc.md#locked-down-options).
 - A key the image does not support stops KasmVNC from starting, so the
   editor warns about it; the save is not blocked, but the workspace
   would not start.
-- The `KASM_SVC_*` environment variables and `PULSE_SERVER` (which points
+- The `KASM_SVC_*` service toggles and `PULSE_SERVER` (which points
   audio at the sidecar) are operator-owned and refused in template `env`.
   A workspace override setting them is not refused, but the operator
   overwrites it.
