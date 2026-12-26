@@ -1,9 +1,10 @@
-# Keep the vendored CRD schemas in step with waas main.
+# Keep the vendored CRD schemas and the protocol support matrix
+# (crd-schemas/support-matrix.json) in step with waas main.
 #
 # Two triggers:
 #  - schedule: daily pull of the waas main HEAD (public repo, no
-#    cross-repo token); a no-op when the schemas are unchanged, even if
-#    main moved. GitHub disables cron workflows after 60 days without
+#    cross-repo token); a no-op when the schemas and the matrix are
+#    unchanged, even if main moved. GitHub disables cron workflows after 60 days without
 #    repo activity — re-enable from the Actions tab;
 #  - workflow_dispatch: run it by hand.
 #
@@ -51,10 +52,10 @@ jobs:
             echo "::error::cannot resolve waas main (got '$SHA')"; exit 1
           fi
           node scripts/sync-crd-schemas.mjs --ref "$SHA"
-          # WAAS_REF alone moving is not a change.
-          CHANGED=$(git status --porcelain -- crd-schemas/waas.xorhub.io)
+          # WAAS_REF or SUPPORT_MATRIX_REF alone moving is not a change.
+          CHANGED=$(git status --porcelain -- crd-schemas/waas.xorhub.io crd-schemas/support-matrix.json)
           if [ -z "$CHANGED" ]; then
-            echo "schemas unchanged at waas@$SHA, nothing to sync"; exit 0
+            echo "schemas and support matrix unchanged at waas@$SHA, nothing to sync"; exit 0
           fi
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -84,7 +85,8 @@ jobs:
           ref: main
 
       # Runner's own node: no toolchain cache shared with `build`.
-      - name: Sync CRD schemas at the built sha
+      # Node built-ins only: the sync script must never need npm here.
+      - name: Sync CRD schemas and support matrix at the built sha
         if: needs.build.outputs.changed
         env:
           SHA: ${{ needs.build.outputs.sha }}
@@ -104,7 +106,8 @@ jobs:
           commit-message: "chore: sync CRD schemas from waas ${{ needs.build.outputs.sha }}"
           title: "chore: sync CRD schemas from waas ${{ needs.build.outputs.sha }}"
           body: |
-            CRD schemas synced at waas main `${{ needs.build.outputs.sha }}`.
+            CRD schemas and protocol support matrix synced at waas main
+            `${{ needs.build.outputs.sha }}`.
             Generated and merged by the `crd-sync` workflow after
             typecheck and build passed.
 

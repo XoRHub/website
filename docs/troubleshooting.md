@@ -201,7 +201,7 @@ rather than leaving a policy you believe in.
 protocol entry also needs `exposeAudioPort: true` (opens PulseAudio's
 4713 on the container and Service). Without it the session degrades
 silently. See
-[Templates and protocols](concepts/templates-and-protocols#protocol--feature-matrix).
+[Templates and protocols](concepts/templates-and-protocols#vnc-audio).
 
 ## KasmVNC: Files, audio and configuration problems
 

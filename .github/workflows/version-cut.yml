@@ -13,7 +13,9 @@
 #      {"event_type":"waas-release","client_payload":{"version":"vX.Y.Z"}}
 #    with a token that has `contents:write` on this repo.
 #
-# The job syncs the CRD schemas at the tag, regenerates the reference,
+# The job syncs the CRD schemas and the protocol support matrix at the
+# tag (a tag older than the matrix keeps main's copy), regenerates the
+# reference,
 # runs `docusaurus docs:version <tag>` and opens a PR — never a direct
 # push to main.
 name: version-cut
@@ -77,7 +79,7 @@ jobs:
 
       - name: Cut the Docusaurus version
         run: |
-          npm run gen:crd
+          npm run gen
           npm run docusaurus docs:version ${{ steps.ver.outputs.version }}
 
       # Site policy: serve only the latest release + Next. Older

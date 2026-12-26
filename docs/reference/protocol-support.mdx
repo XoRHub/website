@@ -1,0 +1,177 @@
+---
+title: Protocol support
+description: What each connection protocol (guacd's vnc, rdp and ssh, KasmVNC, Selkies) offers, and which of it the WorkspacePolicy really governs.
+---
+
+import {Mark, ProtocolTable, SupportTable, PlatformRules, RefusedSettings, UserSettings} from '@site/src/components/SupportMatrix';
+import matrix from './_data/support-matrix.json';
+
+# Protocol support
+
+WaaS reaches a desktop over five protocols. `vnc`, `rdp` and `ssh` go
+through **guacd** and are drawn by the portal's own client; `kasmvnc`
+and `selkies` are served by the desktop's own web client, which the
+gateway reverse-proxies. They do not offer the same things, and the
+[WorkspacePolicy](../concepts/governance.md) does not reach all of them
+the same way. Background: [Templates and protocols](../concepts/templates-and-protocols.md),
+[KasmVNC sessions](../concepts/kasmvnc.md), [Selkies sessions](../concepts/selkies.md),
+[Remote workspaces](../guides/remote-workspaces.md).
+
+Two tables: the first is generated from the WaaS code, the second is
+written by hand.
+
+## Governed by the policy {#governed}
+
+:::info Generated
+This table and the three lists below it are generated at build time from
+[`crd-schemas/support-matrix.json`](https://github.com/XoRHub/waas/tree/main/crd-schemas),
+which the waas repository produces from its protocol registry. Vendored
+at waas ref <code>{matrix.ref}</code>.
+:::
+
+How to read a cell:
+
+- <Mark k="governed" /> available, and the policy decision is applied.
+  **by** says where: `gateway` (the gateway applies the connecting
+  user's rights), `config` (the operator writes the workspace owner's
+  decision into the desktop; it holds against the web client, not
+  against someone with a shell in the desktop), `portal` (the portal
+  page applies it; it does not hold against a client that bypasses the
+  portal).
+- <Mark k="yes" /> available; no policy field decides it.
+- <Mark k="ungoverned" /> available, and the policy has a field for it,
+  but **that field is not applied on this protocol**: setting it changes
+  nothing here.
+- <Mark k="no" /> not available; the note says why. **policy not
+  applied** flags a policy field that is silently ignored on this
+  protocol.
+
+`windows` templates are **Not Implemented Yet**, and a protocol marked
+**not verified live** has not been exercised in a real session: read its
+column as the intended behavior.
+
+<SupportTable data={matrix} />
+
+### Settings forced by the platform {#platform-rules}
+
+What WaaS sets itself, whatever the template and the policy say.
+
+<PlatformRules data={matrix} />
+
+### Settings refused {#refused}
+
+What a template or a workspace may not set. A name ending with `*`
+covers every setting starting with it.
+
+<RefusedSettings data={matrix} />
+
+### Settings a template may open to users {#user-settings}
+
+The names a template can list in
+[`userParams`](../concepts/templates-and-protocols.md#what-userparams-delegates),
+by category.
+
+<UserSettings data={matrix} />
+
+## Features outside the policy {#features}
+
+:::caution Maintained by hand
+This table is written by hand, each cell checked against the WaaS code.
+**Last checked: 2026-12-27** (waas `55d0a30`). <Mark k="unverified" />
+means the code neither enables nor blocks the feature and no live test
+settles it — it is not a "no".
+:::
+
+Where each protocol runs (in-cluster, remote workspaces) is in the
+[first table](#governed).
+
+<ProtocolTable data={matrix} first="Feature">
+  <tr>
+    <th scope="row">Multi-screen</th>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="unverified" /><div className="spm-sub">a feature of the KasmVNC client; the portal does not wire it</div></td>
+    <td><Mark k="unverified" /><div className="spm-sub">left to the Selkies client</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Full screen<div className="spm-sub">The session menu's button puts the whole page in full screen; Keyboard Lock on Chromium browsers.</div></th>
+    <td><Mark k="yes" /></td>
+    <td><Mark k="yes" /></td>
+    <td><Mark k="yes" /></td>
+    <td><Mark k="yes" /></td>
+    <td><Mark k="yes" /></td>
+  </tr>
+  <tr>
+    <th scope="row">Adjustable quality / frame rate</th>
+    <td><Mark k="partial" /><div className="spm-sub">quality only: `color-depth`, `encodings`, `force-lossless`; applied on reconnect</div></td>
+    <td><Mark k="partial" /><div className="spm-sub">quality only: `color-depth` and the display toggles</div></td>
+    <td><Mark k="na" /><div className="spm-sub">a terminal</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">frame rate and image quality, by the admin or by [users](../concepts/templates-and-protocols.md#kasmvnc-user-settings); applied at the next restart</div></td>
+    <td><Mark k="partial" /><div className="spm-sub">admin only, in the [template](../concepts/selkies.md#template-settings-in-the-editor); the client's own video settings are left as the image has them</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Microphone</th>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /><div className="spm-sub">`enable-audio-input` has no effect: the portal opens no microphone stream</div></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="yes" /><div className="spm-sub">under the policy's `audio.microphone`; needs the waas-agent</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">under the policy's `audio.microphone`; not verified end to end</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Keyboard layout</th>
+    <td><Mark k="na" /><div className="spm-sub">key symbols are sent as typed</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">`server-layout`, detected from the browser locale when unset</div></td>
+    <td><Mark k="na" /><div className="spm-sub">key symbols are sent as typed</div></td>
+    <td><Mark k="partial" /><div className="spm-sub">`keyboard.raw_keyboard` lets the desktop's own layout apply</div></td>
+    <td><Mark k="unverified" /></td>
+  </tr>
+  <tr>
+    <th scope="row">Gamepad</th>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /><div className="spm-sub">forced off (`KASM_SVC_GAMEPAD`)</div></td>
+    <td><Mark k="unverified" /><div className="spm-sub">the client's gamepads section is left as the image has it</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Touch input</th>
+    <td><Mark k="unverified" /><div className="spm-sub">the portal wires mouse and keyboard only</div></td>
+    <td><Mark k="unverified" /><div className="spm-sub">same</div></td>
+    <td><Mark k="unverified" /><div className="spm-sub">same</div></td>
+    <td><Mark k="unverified" /></td>
+    <td><Mark k="unverified" /></td>
+  </tr>
+  <tr>
+    <th scope="row">Single connection<div className="spm-sub">One connection per desktop, the last one wins.</div></th>
+    <td><Mark k="no" /><div className="spm-sub">not enforced by WaaS; what the server does with a second client is not verified</div></td>
+    <td><Mark k="no" /><div className="spm-sub">same</div></td>
+    <td><Mark k="no" /><div className="spm-sub">same</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">[forced](../concepts/kasmvnc.md#one-connection)</div></td>
+    <td><Mark k="unverified" /></td>
+  </tr>
+  <tr>
+    <th scope="row">Session sharing<div className="spm-sub">Only its owner can connect to a workspace.</div></th>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /><div className="spm-sub">Selkies' own sharing links are forced off</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Persistent home<div className="spm-sub">In-cluster workspaces only; a remote workspace has none. Optional on Linux templates.</div></th>
+    <td><Mark k="yes" /><div className="spm-sub">`/home/waas_user`</div></td>
+    <td><Mark k="unverified" /><div className="spm-sub">Windows VMs</div></td>
+    <td><Mark k="na" /><div className="spm-sub">remote only</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">`/home/kasm-user`</div></td>
+    <td><Mark k="yes" /><div className="spm-sub">`/config`</div></td>
+  </tr>
+  <tr>
+    <th scope="row">Session recording</th>
+    <td><Mark k="no" /><div className="spm-sub">guacd's recording parameters are [refused](#refused)</div></td>
+    <td><Mark k="no" /><div className="spm-sub">same</div></td>
+    <td><Mark k="no" /><div className="spm-sub">same</div></td>
+    <td><Mark k="no" /></td>
+    <td><Mark k="no" /></td>
+  </tr>
+</ProtocolTable>
