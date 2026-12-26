@@ -57,7 +57,9 @@ always wins:
 `data_loss_prevention.clipboard.server_to_client.enabled` (copy),
 `data_loss_prevention.clipboard.client_to_server.enabled` (paste), and
 `runtime_configuration.allow_client_to_override_kasm_server_settings: false`,
-so the KasmVNC client cannot reopen what the server closed. A policy
+so the KasmVNC client cannot reopen what the server closed. The other
+runtime override settings are forced with it, see
+[Locked-down options](kasmvnc.md#locked-down-options). A policy
 change reaches a running workspace at its next resume or reload.
 
 Template `params` and `userParams` play no part: `disable-copy` and

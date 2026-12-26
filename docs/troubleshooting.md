@@ -226,11 +226,18 @@ How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
 - **The microphone toggle fails**: the browser only captures audio on
   HTTPS. A plain-HTTP deployment has no microphone, and a refused
   permission or a missing device reads the same.
-- **The template editor flags a key in the YAML tab**: a key owned by the
-  policy (clipboard DLP, watermark) or one the image does not support.
-  Use **Remove**: the API refuses to save while a policy-managed key is
-  set, and an unsupported one would stop KasmVNC from starting. See
+- **The template editor flags a key in the YAML tab**: a key owned by
+  WaaS (clipboard DLP, watermark, runtime override settings) or one the
+  image does not support. Use **Remove**: the API refuses to save while
+  a WaaS-owned key is set, and an unsupported one would stop KasmVNC
+  from starting. See
   [Templates and protocols](concepts/templates-and-protocols#kasmvnc-configuration).
+- **A template or workspace is refused with `must not set …`**: it sets
+  a `kasmvnc.yaml` key or an environment variable that is
+  [locked down](concepts/kasmvnc.md#locked-down-options). Remove it. A
+  template stored before the upgrade is only refused once its `spec`
+  changes, see the
+  [upgrade notes](installation/index.md#kasmvnc-lockdown).
 
 ## Workspace stuck in Terminating
 

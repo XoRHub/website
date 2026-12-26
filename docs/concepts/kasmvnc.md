@@ -246,6 +246,66 @@ another configuration or environment:
   listeners and fewer closed-source binaries running by default. A user
   can still turn one back on from inside their own session.
 - **Printing and the watermark**, as described above.
+- **The locked-down options** below.
+
+### Locked-down options {#locked-down-options}
+
+WaaS refuses the KasmVNC settings that would undo the governance or
+break the session. Like everything inside the desktop, this is a soft
+control: it binds templates and workspace overrides, not a session user
+who restarts Xvnc.
+
+#### Keys WaaS forces
+
+The operator stamps these over the template's `config`, and a template
+setting any of them is refused:
+
+| Key in `kasmvnc.yaml` | Value |
+|---|---|
+| `data_loss_prevention.clipboard.server_to_client.enabled` | the owner's policy |
+| `data_loss_prevention.clipboard.client_to_server.enabled` | the owner's policy |
+| `data_loss_prevention.watermark.text.template` | the owner's policy, only when it has a watermark |
+| `data_loss_prevention.watermark.image` | never stamped, only refused: it conflicts with the text |
+| `runtime_configuration.allow_client_to_override_kasm_server_settings` | `false` |
+| `runtime_configuration.allow_override_standard_vnc_server_settings` | `true`, with the list below |
+| `runtime_configuration.allow_override_list` | `[legacy.desktop_name]`: only the desktop's name may change at runtime |
+| `server.allow_environment_variables_to_override_config_settings` | `false`, stamped only when the `config` sets it (KasmVNC older than 1.5 does not know the key) |
+
+#### Refused keys
+
+A template's `config` may not set these either:
+
+| Key or value | Why |
+|---|---|
+| `data_loss_prevention.logging.level` other than `off` or `info` | verbose logs record keystrokes and clipboard content |
+| `data_loss_prevention.watermark.tint`, `.location`, `.repeat_spacing`, `.text.font_size`, `.text.angle`, and `.text.font` other than `auto` | they can hide the policy watermark |
+| `network` (the whole section) | it can cut the platform proxy off the desktop, or expose the desktop elsewhere |
+| `server.http.httpd_directory` | it replaces the files the desktop serves |
+| `server.advanced.kasm_password_file` | it replaces the session's authentication |
+| `server.auto_shutdown` | Xvnc would stop on its own |
+| any key or string value containing `'` or `${` | it injects into the `vncserver` command line |
+
+An unquoted `off` is accepted: the operator writes it back as `"off"`.
+
+#### Refused environment variables
+
+On a template with a `kasmvnc` entry, these are refused in the
+template's `env` and in a workspace's `overrides.env`, administrators
+included. The operator also leaves them out of the pod it builds.
+
+| Variable | Why |
+|---|---|
+| `VNCOPTIONS`, `KASM_SVC_SEND_CUT_TEXT`, `KASM_SVC_ACCEPT_CUT_TEXT` | they pass raw options to Xvnc |
+| `KVNC_*` | they replace `kasmvnc.yaml` keys |
+| `HOME` | KasmVNC silently skips the `kasmvnc.yaml` it no longer finds |
+| `DISPLAY`, `DRINODE`, `KASMVNC_HW3D`, `KASM_VNC_PATH`, `MAX_FRAME_RATE`, `NO_VNC_PORT`, `VNC_COL_DEPTH`, `VNC_RESOLUTION` | refused only when the value contains whitespace or `$(`, or comes from `valueFrom`: the image's startup script expands them unquoted |
+
+The operator-stamped variables (the `KASM_SVC_*` toggles above and
+`PULSE_SERVER`) are a separate case, see
+[KasmVNC configuration](templates-and-protocols.md#kasmvnc-configuration).
+
+Templates and workspaces stored before these rules are covered in the
+[upgrade notes](../installation/index.md#kasmvnc-lockdown).
 
 ### KasmVNC's own `/api`
 
