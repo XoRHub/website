@@ -1,7 +1,7 @@
 ---
 sidebar_position: 8
 title: KasmVNC sessions
-description: What a KasmVNC session gives users — Files, audio, quality presets, reconnection — and how the waas-agent and the policy fields behind it fit together.
+description: What a KasmVNC session gives users — Files, audio, reconnection — and how the waas-agent and the policy fields behind it fit together.
 ---
 
 # KasmVNC sessions
@@ -35,11 +35,14 @@ when the user's policy grants it.
 |---|---|---|
 | **Files** | Browse the home directory, download files, upload into `~/Uploads` | `fileTransfer.download` / `fileTransfer.upload` |
 | **Audio** | *Workspace sound* (playback) and *Microphone* toggles | `audio.playback` / `audio.microphone` |
-| **Quality** | Image-quality presets (low, medium, high, lossless), applied live and kept across reconnects | always available |
 | **Clipboard** | Manual exchange panel (see [Clipboard](clipboard.md#kasmvnc)) | `clipboard` |
 
 The policy fields are documented once, in
 [Governance](governance.md#file-transfer-audio-and-watermark).
+
+A template can also let users set a few display and keyboard settings of
+their own desktop, outside the session menu:
+[User settings](templates-and-protocols.md#kasmvnc-user-settings).
 
 ### Files
 

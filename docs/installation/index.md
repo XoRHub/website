@@ -152,6 +152,19 @@ Also in 0.9.0:
 - **KasmVNC workspaces show `TemplateDrifted`** and pick up the new keys
   at their next resume or reload.
 
+### KasmVNC: user settings {#kasmvnc-user-settings}
+
+Also in 0.9.0, templates can open
+[some KasmVNC settings to their users](../concepts/templates-and-protocols.md#kasmvnc-user-settings).
+Check your kasmvnc templates:
+
+- **`cat:display` or `cat:input` in the `userParams` of a `kasmvnc`
+  entry now opens settings** to users who hold the `protocolParams` right.
+  Remove the selector if you don't want that.
+- **Those settings are now bounded in the template's `config` too.** A
+  stored template with an out-of-range or empty value keeps it until its
+  `spec` next changes: that change is rejected until the value is fixed.
+
 ## Uninstall
 
 ```sh
