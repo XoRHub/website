@@ -177,12 +177,12 @@ gain.
 
 ## What the operator bootstraps in a new namespace
 
-The namespace is created on first workload if missing. The namespace
-itself, its labels, annotations and Pod Security levels are never
-modified afterward (except a missing cleanup-policy label, back-filled
-on namespaces the operator created), so your admin edits are not
-overwritten; the quota and
-the network policy below are kept in sync on every reconcile:
+The namespace is created on first workload if missing. Afterward, on
+namespaces the operator manages, the template's
+[namespace labels and annotations](#namespace-metadata), the quota and
+the network policy below are kept in sync. The Pod Security labels and
+the cleanup-policy label are create-only (a missing cleanup-policy label
+is back-filled on namespaces the operator created):
 
 - **Labels**: `app.kubernetes.io/managed-by=waas-operator`, the owner
   label (personal namespaces only — the nominal case under the per-user
@@ -213,9 +213,34 @@ the network policy below are kept in sync on every reconcile:
 
 Namespace metadata is only one of the template's three metadata
 surfaces, each with its own sync model: namespace labels/annotations
-are **create-only** (above), workload metadata converges **by
+are **synced in place** with removal tracking
+([below](#namespace-metadata)), workload metadata converges **by
 rollout**, and home-PVC metadata (`spec.homeVolume`) is **synced in
 place** with removal tracking — see [Volumes](volumes).
+
+### Namespace labels and annotations {#namespace-metadata}
+
+`placement.namespaceLabels` and `placement.namespaceAnnotations` follow
+the template on namespaces the operator manages (those carrying its
+`managed-by` label), existing ones included: added, changed and removed
+keys are applied at reconcile. Other namespaces are never written.
+
+- **Keys the template never declared are left alone.** A key it declares
+  is taken over, whoever set it first, and removed if the template later
+  drops it.
+- **Upgrading from a release where this metadata was create-only:** the
+  first reconcile after the upgrade overwrites hand edits on keys the
+  template declares. Keys dropped from a template before the upgrade stay
+  on the namespace; remove them by hand.
+- **Shared namespaces:** the template of the oldest live workspace in the
+  namespace decides, whoever owns it. If that workspace is stuck (its
+  template was deleted, or it is denied), the metadata stays as it is
+  until the workspace is fixed or deleted. Once it is deleted, the next
+  oldest one applies at its next reconcile.
+- **A value Kubernetes rejects** (a label value containing a space, for
+  instance) raises a `NamespaceMetaRejected` Warning event on the
+  workspace, which otherwise reconciles normally. No metadata change on
+  that namespace is applied until the template is fixed.
 
 Shared namespaces — the opt-in exception: a literal pattern like
 `waas-workspaces`, or `{os}`/`{templateName}` — get **neither** an

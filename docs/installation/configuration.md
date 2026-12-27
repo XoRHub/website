@@ -158,7 +158,7 @@ operator:
 An empty `enforce` or `warn` falls back to the built-in (`baseline`,
 `restricted`); `privileged` neutralizes a mode. An unknown level makes
 the operator refuse to start. Create-only: existing namespaces keep
-their labels. Resolution, the fail-closed check and the `restricted`
+their Pod Security labels. Resolution, the fail-closed check and the `restricted`
 prerequisites: [Pod Security levels](../concepts/placement.md#pod-security).
 
 ## Policy bypass
