@@ -214,9 +214,56 @@ is back-filled on namespaces the operator created):
 Namespace metadata is only one of the template's three metadata
 surfaces, each with its own sync model: namespace labels/annotations
 are **synced in place** with removal tracking
-([below](#namespace-metadata)), workload metadata converges **by
-rollout**, and home-PVC metadata (`spec.homeVolume`) is **synced in
-place** with removal tracking — see [Volumes](volumes).
+([below](#namespace-metadata)), so are
+[workload metadata](#workload-metadata) on the Deployment or StatefulSet
+object (its pods follow **by rollout**) and home-PVC metadata
+(`spec.homeVolume`, see [Volumes](volumes)).
+
+### Workload labels and annotations {#workload-metadata}
+
+`workload.labels` and `workload.annotations`, merged with the workspace's
+`metadata` override, are set on the desktop's Deployment or StatefulSet
+and on its pods.
+
+- **On the Deployment or StatefulSet object**, added, changed and removed
+  keys are applied at reconcile, without restarting the desktop. Keys
+  never declared are left alone.
+- **On the pods**, the change applies when the desktop is next stopped,
+  resumed or reloaded.
+- **Bare `Pod` workloads and KubeVirt VMs** have no in-place sync.
+- **Upgrading from a release where the object's metadata was
+  create-only:** the first reconcile after the upgrade overwrites hand
+  edits on declared keys. Keys removed before the upgrade stay on the
+  object; remove them by hand.
+- **A value Kubernetes rejects** (a label value containing a space, for
+  instance) is reported as a [refused update](#refused-updates), and no
+  metadata change is applied to the object until it is fixed. The pods
+  carry the same value, so the pod update is refused too.
+
+### Refused updates {#refused-updates}
+
+When Kubernetes refuses to create or update a desktop's workload (an
+invalid template value, an admission webhook), the workspace card shows
+the reason. A `WorkloadUpdateRejected` Warning event and an operator log
+line carry the same message, once per occurrence. The message goes when
+the update passes.
+
+| Case | What happens | Message starts with |
+|---|---|---|
+| The workload cannot be created | The workspace is `Failed`. Retried every 30 seconds. | `creation refused, the desktop was not created` |
+| **Resume** is refused | The desktop is **not** started on its previous pod template. The workspace is `Failed` and stays down. Retried every 30 seconds and when the template is edited; it then resumes by itself. | `resume refused, the desktop was not started` |
+| **Pause**, manual or scheduled, with a refused pod template | The pause still works: the desktop stops on its previous pod template and the update stays pending. | `new configuration refused, the workspace is stopped on its previous one` |
+| Kubernetes refuses the **stop itself** | The desktop keeps running and the workspace is not reported as paused. Retried every 30 seconds. | `pause refused, the desktop is still running` |
+| **Reload** is refused | The desktop keeps running and the request is dropped: it never restarts the desktop later. Reload again once the template is fixed. | `reload refused, the desktop keeps running on its previous configuration` |
+| Labels or annotations of the Deployment or StatefulSet are refused | The object keeps its previous ones. | `labels and annotations refused, the workload object keeps its previous ones` |
+
+The rest of the message is the fingerprint of the refused configuration
+and the error Kubernetes returned.
+
+A bare `Pod` workload is reloaded by deleting the pod and creating a new
+one. If Kubernetes refuses the new pod, the previous one is already
+gone: the workspace is `Failed` with `creation refused` until the
+template is fixed.
 
 ### Namespace labels and annotations {#namespace-metadata}
 
