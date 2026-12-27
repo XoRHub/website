@@ -189,8 +189,9 @@ shows both counters (`used/max` workspaces and running).
 the **desktop container** alone — what the portal's sizing sliders set.
 `aggregate` and the portal's "used" numbers count the **whole pod**.
 
-On a `kasmvnc` workspace the difference is the
-[`waas-agent`](kasmvnc.md#the-waas-agent) container: its limits
+On a `kasmvnc` workspace, or a `vnc` one whose template
+[declares the agent](templates-and-protocols.md#vnc-files), the
+difference is the [`waas-agent`](kasmvnc.md#the-waas-agent) container: its limits
 count toward `aggregate` and toward the namespace ResourceQuota that an
 `aggregate` cap renders, but **not** toward the desktop's
 `perWorkspace.cpu`/`memory` or the image's min/max. A desktop sized at
@@ -199,7 +200,8 @@ template that turns the agent off (`agent.enabled: false`) is not
 charged for it. A template that sets the agent's resources
 (`agent.resources`) also has its limits counted in
 [`limits.perWorkspace.sidecars`](#sidecars-cap). The policy check still
-counts the sidecar on a template without `VNC_PW`, where it is not
+counts the sidecar on a template without the desktop password env
+(`VNC_PW`, or `WAAS_DESKTOP_PASSWORD` on vnc), where it is not
 injected, so the numbers err on the safe side. The namespace
 ResourceQuota only sees containers that exist.
 
@@ -275,8 +277,10 @@ chain, what each browser allows and the behavior per protocol:
 
 Three more policy fields. `audio` applies to every protocol that
 carries sound (`vnc`, `rdp`, `kasmvnc` and [`selkies`](selkies.md);
-`ssh` has none). `fileTransfer` applies to `kasmvnc` and `selkies` only:
-the guacd protocols (vnc, rdp, ssh) have no file-transfer route. The
+`ssh` has none). `fileTransfer` applies to `kasmvnc`, `selkies` and
+in-cluster Linux `vnc` desktops whose template
+[declares the agent](templates-and-protocols.md#vnc-files); `rdp`,
+`ssh` and remote workspaces have no file-transfer route. The
 `watermark` applies to `kasmvnc` only (on Selkies it is unavailable and
 not applied).
 
@@ -290,13 +294,13 @@ behavior before the fields existed.
   section independently per direction. Listing needs either direction.
   On KasmVNC and Selkies, granting `download` also turns printing on
   (print-to-PDF then download is the same egress class).
-- **`fileTransfer.maxUploadBytes`** (optional, **KasmVNC only**) caps one
-  upload request, in bytes, `1024` at least; absent means no policy limit.
+- **`fileTransfer.maxUploadBytes`** (optional, **waas-agent only**: kasmvnc,
+  and vnc with the agent) caps one upload request, in bytes, `1024` at least; absent means no policy limit.
   It counts the whole request (all the files together, plus a little
   encoding overhead), so a file of exactly the limit is refused. The
   template's [`agent.files.maxUploadSize`](kasmvnc.md#configuring-the-agent)
   still applies and the smaller of the two wins. It is **not applied** on
-  Selkies or on the guacd protocols (vnc, rdp, ssh).
+  Selkies.
 - **`audio`** (`playback`, `microphone`) gates the session's sound per
   direction: the workspace's sound in the browser, and the browser's
   microphone into the workspace (on Selkies the microphone is off without
@@ -316,7 +320,8 @@ behavior before the fields existed.
   control characters are refused (the admin API answers 400). It is a
   soft control, rendered inside the user's own container.
 
-On **KasmVNC**, `fileTransfer` and `audio` are read from the
+On **KasmVNC**, `fileTransfer` and `audio` (on **vnc**, `fileTransfer`
+too) are read from the
 connecting user's policy when the session starts and fail closed on a
 resolution error. The watermark and printing come instead from the
 **workspace owner's** policy, read by the operator at reconcile

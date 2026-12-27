@@ -209,7 +209,16 @@ silently. See
 
 ## KasmVNC: Files, audio and configuration problems
 
-How these features work: [KasmVNC sessions](concepts/kasmvnc.md).
+How these features work: [KasmVNC sessions](concepts/kasmvnc.md). The
+upload and 503 entries also apply to
+[file transfer on vnc](concepts/templates-and-protocols.md#vnc-files).
+
+- **No Files section on a `vnc` session**: the policy must grant
+  `fileTransfer`, the template's `vnc` entry must declare `agent` (and
+  not `enabled: false`), and the running pod must have the sidecar:
+  pause and resume it.
+- **Files on vnc fails behind your own ingress**: route `/p/agent` to
+  `wwt`.
 
 - **Upload fails with 413**: the whole upload request (all its files, plus
   a little encoding overhead) is over the template's

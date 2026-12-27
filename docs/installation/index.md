@@ -113,6 +113,10 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
   [`fileTransfer.maxUploadBytes`](../concepts/governance.md#file-transfer-audio-and-watermark)
   is applied by the gateway (`wwt`): an older gateway ignores it, so upgrade
   it too before relying on the limit.
+- New in the same release,
+  [file transfer on vnc](../concepts/templates-and-protocols.md#vnc-files)
+  adds the `/p/agent` route, served by `wwt`. The chart's Ingress and
+  HTTPRoute include it; add it to any hand-written one.
 
 ### Audio policy now applies to vnc and rdp {#guacd-audio}
 

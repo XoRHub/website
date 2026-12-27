@@ -182,7 +182,8 @@ not have is admitted, then goes `Failed` with the denial reason.
 
 ## Upload size and the ingress {#kasmvnc-uploads}
 
-The `waas-agent` next to a kasmvnc desktop accepts uploads up to its
+The `waas-agent` next to a kasmvnc or
+[vnc](../concepts/templates-and-protocols.md#vnc-files) desktop accepts uploads up to its
 template's `agent.files.maxUploadSize`, `1Gi` by default (see
 [Configuring the agent](../concepts/kasmvnc.md#configuring-the-agent)).
 The chart has no value for it. A policy can lower the limit for its users
