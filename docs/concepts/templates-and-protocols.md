@@ -764,10 +764,10 @@ listing, upload and size-cap behavior is the same as
   [Governance](governance.md#sidecar-and-resource-limits).
 - **Ingress.** The file routes are under `/p/agent`: the chart's Ingress
   and HTTPRoute route it to `wwt`, a hand-written one must do the same.
-- **Not available** on `rdp`, `ssh`, Windows templates or
-  [remote workspaces](../guides/remote-workspaces.md), whose sessions
-  carry no file grant. guacd's own transfer (`enable-sftp`) stays
-  refused.
+- **Not available** on `rdp`, Windows templates or remote `vnc`. Remote
+  `ssh` endpoints have their own
+  [file transfer over SFTP](../guides/remote-workspaces.md#files), switched
+  on per endpoint; `enable-sftp` itself stays refused in `params`.
 
 ## Portal comfort features
 

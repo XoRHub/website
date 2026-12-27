@@ -135,7 +135,8 @@ of the user who connects. A policy change applies at the next connection.
 - Then the session is disconnected, with **Retry** to reconnect.
 - Activity is keyboard, mouse, pen, touch or wheel input, in the desktop
   or the session menu. An upload from the session menu counts while it
-  runs.
+  runs, as does a remote machine's
+  [SFTP download](../guides/remote-workspaces.md#files).
 - In a split view, each pane counts on its own.
 
 ### After a suspension
