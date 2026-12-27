@@ -114,6 +114,17 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
   is applied by the gateway (`wwt`): an older gateway ignores it, so upgrade
   it too before relying on the limit.
 
+### Audio policy now applies to vnc and rdp {#guacd-audio}
+
+Also in 0.9.0, the policy's
+[`audio`](../concepts/governance.md#file-transfer-audio-and-watermark)
+block is applied to `vnc` and `rdp` sessions, where it had no effect
+before. This is a breaking change: **a policy without an `audio` block
+now mutes them**. Before upgrading, add `audio: { playback: true }` to
+every policy whose users need sound; the chart's default policy already
+grants playback. The gateway (`wwt`) applies the rule, so upgrade it
+with the rest of the app.
+
 ### KasmVNC options are locked down {#kasmvnc-lockdown}
 
 Also in 0.9.0, WaaS forces or refuses a set of `kasmvnc.yaml` keys and

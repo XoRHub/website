@@ -250,7 +250,7 @@ spec:
   fileTransfer:                     # kasmvnc/selkies; absent = denied
     upload: true
     download: false                 # download also enables printing
-  audio:                            # kasmvnc/selkies; absent = denied
+  audio:                            # vnc/rdp/kasmvnc/selkies; absent = denied
     playback: true
     microphone: false
   watermark: "{user} %Y-%m-%d %H:%M"  # kasmvnc only; {user} = workspace owner

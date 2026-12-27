@@ -273,11 +273,12 @@ chain, what each browser allows and the behavior per protocol:
 
 ## File transfer, audio and watermark
 
-Three more policy fields, aimed at the experimental annex protocols —
-the guacd protocols (vnc, rdp, ssh) have no file-transfer route, no
-microphone and no watermark. `fileTransfer` and `audio` apply to
-`kasmvnc` and [`selkies`](selkies.md); the `watermark` to `kasmvnc`
-only (on Selkies it is unavailable and not applied).
+Three more policy fields. `audio` applies to every protocol that
+carries sound (`vnc`, `rdp`, `kasmvnc` and [`selkies`](selkies.md);
+`ssh` has none). `fileTransfer` applies to `kasmvnc` and `selkies` only:
+the guacd protocols (vnc, rdp, ssh) have no file-transfer route. The
+`watermark` applies to `kasmvnc` only (on Selkies it is unavailable and
+not applied).
 
 :::warning Absent does not mean the same thing everywhere
 An absent `clipboard` means **allowed**; an absent `fileTransfer` or
@@ -298,14 +299,16 @@ behavior before the fields existed.
   Selkies or on the guacd protocols (vnc, rdp, ssh).
 - **`audio`** (`playback`, `microphone`) gates the session's sound per
   direction: the workspace's sound in the browser, and the browser's
-  microphone into the workspace. It is enforced on **KasmVNC and Selkies only**
-  (on Selkies the microphone is off without playback): on
-  the guacd protocols nothing applies the decision — `vnc` audio stays
-  `enable-audio` plus the template's `exposeAudioPort`, and `rdp` audio
-  plays unless `disable-audio` is set. A guacd session whose audio is
-  on reports the denial in its capabilities (`unenforcedDenials`), and
-  the session menu warns that the policy denies it but the protocol does
-  not enforce the denial.
+  microphone into the workspace (on Selkies the microphone is off without
+  playback). On `vnc` and `rdp`, in-cluster and remote, the gateway reads
+  the **connecting user's** policy when the session starts and switches
+  off each denied direction, whatever the template or the user's
+  connection parameters say: `enable-audio=false` on `vnc`;
+  `disable-audio=true` (playback) and `enable-audio-input=false`
+  (microphone) on `rdp`. A grant forces nothing: `vnc` sound still needs
+  [its two settings](templates-and-protocols.md#vnc-audio). `vnc` has no
+  microphone, and the portal opens none on `rdp`. The session menu of a
+  `vnc` or `rdp` session does not say that sound was denied.
 - **`watermark`** is a text rendered over the desktop. `{user}` is
   replaced by the workspace owner's username and `strftime` directives
   (such as `%H:%M`) are expanded live. Empty or absent means no
