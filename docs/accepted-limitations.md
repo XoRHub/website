@@ -1,10 +1,29 @@
 ---
 sidebar_position: 10
 title: Accepted limitations
-description: Delegated rights the portal deliberately does not surface — what that implies, and how to use them through the API or the CRDs.
+description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin, and the delegated rights the portal does not surface.
 ---
 
 # Accepted limitations
+
+## KasmVNC and Selkies share the portal's web origin {#desktop-origin}
+
+[KasmVNC](concepts/kasmvnc.md) and [Selkies](concepts/selkies.md) desktops
+serve their own web pages, on the **same web origin as the portal**. Code
+running inside such a desktop can therefore act with the portal session
+of the signed-in person viewing it — **with an administrator's rights if
+that person is an administrator**.
+
+- **Administrators: open these desktops from a non-admin account.**
+- Treat untrusted content inside these desktops (files, web pages,
+  applications, images you do not control) as able to reach the account
+  you are viewing them with.
+
+The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned: the portal
+draws those sessions itself and loads no page from the desktop. Serving
+these desktops from a separate origin is being studied.
+
+## Rights without a portal UI
 
 The portal is a **mirror** of your server-side rights, never the
 enforcement point. The admission webhook judges every request the same
@@ -12,7 +31,7 @@ way whether it comes from the portal, `curl` or `kubectl` — so a few
 delegated rights deliberately have **no portal UI**: they exist, they
 are enforced, but exercising them requires the API or the CRDs.
 
-This page lists each of those gaps, what it means in practice, and the
+This section lists each of those gaps, what it means in practice, and the
 supported way through. Nothing here is a backdoor: every example below
 goes through the exact same governance as a portal click.
 
@@ -25,7 +44,7 @@ TOKEN=$(curl -s -X POST https://waas.example.com/api/v1/auth/login \
   -d '{"username":"marc","password":"…"}' | jq -r .data.accessToken)
 ```
 
-## Advanced overrides: security contexts and volumes
+### Advanced overrides: security contexts and volumes
 
 A template can delegate the `securityContext`, `podSecurityContext` and
 `volumes` override rights. The portal offers **no editor** for them —
@@ -75,7 +94,7 @@ usual `[Reason] message` format:
 
 :::
 
-### Before you delegate these rights (admins)
+#### Before you delegate these rights (admins)
 
 :::danger These rights gate the *field*, not its *content*
 
@@ -155,7 +174,7 @@ the warning above.
 
 :::
 
-## Choosing the target namespace at creation
+### Choosing the target namespace at creation
 
 A template (or policy) can delegate the `placement` right, and the
 creation API accepts a `targetNamespace` that overrides the template's
@@ -190,7 +209,7 @@ for it.
 
 :::
 
-## Metadata overrides show your override, not the merged result
+### Metadata overrides show your override, not the merged result
 
 With the `metadata` right you can set labels/annotations on your
 workspace's workload, from the creation dialog and the runtime settings

@@ -23,6 +23,12 @@ and **exclusive** on a template — a template declaring it may declare no
 other protocol (see
 [Templates and protocols](templates-and-protocols.md#protocols)).
 
+:::danger Administrators: use a non-admin account
+A Selkies desktop shares the portal's web origin, so code running inside
+it can act with your portal session. See
+[the limitation](../accepted-limitations.md#desktop-origin).
+:::
+
 ## Security: a Selkies session is a shell with sudo
 
 The linuxserver.io desktops give their user (`abc`) passwordless `sudo`,
