@@ -26,6 +26,12 @@ in the template's [`imageProfile.user`](templates-and-protocols.md#image-profile
 which is the user wwt injects (the image must already know it). Upgrading from 0.7.x?
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
+:::danger Administrators: use a non-admin account
+A KasmVNC desktop shares the portal's web origin, so code running inside
+it can act with your portal session. See
+[the limitation](../accepted-limitations.md#desktop-origin).
+:::
+
 ## What users get
 
 Everything below lives in the **session menu**. A section only shows
