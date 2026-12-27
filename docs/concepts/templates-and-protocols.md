@@ -56,8 +56,8 @@ The admission webhook (and the REST API, as `400`s) refuses:
   volume); the same `mountPath` twice in one container;
 - a `containerPort` the pod already holds (one network namespace): a
   protocol port, the audio port 4713 when `exposeAudioPort` is set, the
-  waas-agent's 4800 on a kasmvnc template, or a port of another
-  sidecar; a `hostPort` used twice. An init container's ports are only
+  waas-agent's 4800 on a kasmvnc template or a `vnc` one that
+  [runs the agent](#vnc-files), or a port of another sidecar; a `hostPort` used twice. An init container's ports are only
   checked when it is restartable (`restartPolicy: Always`), and only
   declared ports are known;
 - a `containerPort` out of range, an invalid port name, or the same port
@@ -334,7 +334,7 @@ spec:
   without whitespace or `:` (it travels in a Basic `user:password`
   pair); a template where no protocol has a default user (`rdp` only) is
   refused.
-- **`uid` / `gid`** (1 to 2147483647) replace only the
+- **`uid` / `gid`** (1 to 2147483647) replace only the kasmvnc
   [`waas-agent`](kasmvnc.md#the-waas-agent) container's
   `1000`/`1000` fallback identity. Precedence, highest first: the
   desktop container's `securityContext.runAsUser`/`runAsGroup`, then the
@@ -725,6 +725,49 @@ video OK, no sound. The connecting user's policy must also grant
 [Remote workspaces](../guides/remote-workspaces) run every guacd
 protocol — `vnc`, `rdp` and `ssh` — with the same clipboard filter;
 `kasmvnc` is refused there.
+
+### File transfer on vnc {#vnc-files}
+
+An in-cluster Linux desktop reached over `vnc` can offer the session
+menu's **Files** section (browse the home, download, upload into
+`~/Uploads`), served by the [`waas-agent`](kasmvnc.md#the-waas-agent)
+sidecar. It is **opt-in**: declare an `agent` block on the template's
+`vnc` entry, an empty one included.
+
+```yaml
+spec:
+  protocols:
+    - name: vnc
+      port: 5901
+      agent: {} # enables the sidecar; same keys as on kasmvnc
+```
+
+The user's policy must also grant
+[`fileTransfer`](governance.md#file-transfer-audio-and-watermark). The
+listing, upload and size-cap behavior is the same as
+[on KasmVNC](kasmvnc.md#files), and so are the
+[agent's settings](kasmvnc.md#configuring-the-agent).
+
+- **Restart needed.** Files are offered only once the running pod has
+  the sidecar: pause and resume, or reload, a workspace that was running
+  when you added the block. As on kasmvnc, a platform release or a
+  change of the block shows workspaces as drifted until their next
+  scale-up.
+- **Files only.** Sound stays guacd's ([VNC audio](#vnc-audio)).
+- **Password.** The sidecar uses the desktop's `WAAS_DESKTOP_PASSWORD`
+  env, generated or set by the template. A desktop without that env gets
+  no sidecar.
+- **Identity.** It runs as the desktop's `securityContext` uid/gid, else
+  `1000`/`1000`; `imageProfile.uid`/`gid` are kasmvnc only.
+- **Port 4800** is reserved on such a template.
+- **Quota.** The sidecar counts as on kasmvnc, see
+  [Governance](governance.md#sidecar-and-resource-limits).
+- **Ingress.** The file routes are under `/p/agent`: the chart's Ingress
+  and HTTPRoute route it to `wwt`, a hand-written one must do the same.
+- **Not available** on `rdp`, `ssh`, Windows templates or
+  [remote workspaces](../guides/remote-workspaces.md), whose sessions
+  carry no file grant. guacd's own transfer (`enable-sftp`) stays
+  refused.
 
 ## Portal comfort features
 

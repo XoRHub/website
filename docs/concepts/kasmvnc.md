@@ -128,6 +128,10 @@ the desktop plays into. The portal never talks to it directly: every
 request goes through the platform proxy, which checks the user's grant
 first.
 
+The same sidecar can also serve files (not audio) to `vnc` desktops,
+opt-in per template: see
+[File transfer on vnc](templates-and-protocols.md#vnc-files).
+
 ```mermaid
 flowchart LR
     B[Browser<br/>session menu] --> W[wwt proxy<br/><i>checks the grant</i>]
@@ -203,11 +207,13 @@ spec:
   ingress
   or gateway must accept bodies of the same size: see
   [Upload size and the ingress](../installation/configuration.md#kasmvnc-uploads).
-- The block is only valid on a protocol that has an agent (`kasmvnc`
-  today): it is refused on `vnc`, `rdp` and `selkies`.
+- The block is only valid on a protocol that has an agent: `kasmvnc`,
+  and `vnc` on a Linux template, where the block itself
+  [turns the agent on](templates-and-protocols.md#vnc-files). It is
+  refused on `rdp`, `selkies` and Windows templates.
 
 In the portal, the template dialog's **Protocols** tab shows these
-settings in a **WaaS agent** block for a kasmvnc entry.
+settings in a **WaaS agent** block for a kasmvnc or vnc entry.
 
 ## Printing and watermark
 

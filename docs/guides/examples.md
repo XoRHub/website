@@ -247,7 +247,7 @@ spec:
   clipboard:
     copyFromWorkspace: true
     pasteToWorkspace: false         # no pasting INTO the workspace
-  fileTransfer:                     # kasmvnc/selkies; absent = denied
+  fileTransfer:                     # kasmvnc/selkies/vnc with agent; absent = denied
     upload: true
     download: false                 # download also enables printing
   audio:                            # vnc/rdp/kasmvnc/selkies; absent = denied
