@@ -218,10 +218,9 @@ before granting such a template.
 
 - `POST /api/v1/workspaces/{id}/connect` opens a session and returns
   its connection token. The body is optional:
-  `{"protocol": "vnc", "params": {"color-depth": "16"}}`. A protocol the
-  template does not declare is refused, and so is, for a non-admin, any
-  parameter outside the [`userParams` rules](#parameter-forms). The
-  workspace must be `Running` (409 otherwise).
+  `{"protocol": "vnc", "params": {"color-depth": "16"}}`. The workspace
+  must be `Running` (409 otherwise). What no longer fits the request does
+  not make it fail: it is [ignored with a warning](#ignored-at-connect).
 - `POST /api/v1/workspaces/{id}/sessions/{sid}/token` mints a fresh
   connection token for one of the caller's own open sessions, with the
   policy grants resolved again; 409 once the session has ended. The
@@ -230,6 +229,27 @@ before granting such a template.
   workspace in their profile preferences (`workspaceSettings`). It is a
   convenience, not a grant: the server validates it again at every
   connect.
+
+#### Ignored at connect {#ignored-at-connect}
+
+A saved preference can outlive the template or policy it was saved
+against. The desktop still opens: the response lists what was ignored in
+`warnings`, and the portal shows them in a banner.
+
+- A parameter the user may not override (see
+  [`userParams`](#what-userparams-delegates)) is dropped.
+- An invalid value or an unknown or platform-owned name is dropped, for
+  admins too.
+- A protocol the template no longer offers is replaced by the default
+  one, without the parameters sent for it.
+- If the template no longer offers the protocol the workspace is
+  **running**, every parameter is dropped, and clipboard, file transfer
+  and audio are denied until the workspace is reconciled.
+
+A dropped restriction such as `disable-copy: "true"` no longer applies to
+the session; the policy and the template's own values still do.
+[Remote workspaces](../guides/remote-workspaces.md) likewise drop invalid
+parameters and replace an undeclared protocol with the default one.
 
 ### Which protocol should a Linux template use?
 
@@ -634,8 +654,9 @@ declare for it:
 - **Show advanced parameters** adds the rest of the guacd parameters
   the platform accepts.
 - Platform-owned parameters (hostname, port, credentials, gateways,
-  recording, …) never appear in a form and are refused server-side for
-  everyone.
+  recording, …) never appear in a form and are never accepted from
+  anyone: a template naming one is refused, and one sent at connect time
+  is [ignored](#ignored-at-connect).
 
 Simple and advanced differ in display only: both validate the same way.
 Parameters are grouped in sections (display, audio, input, clipboard,
@@ -656,7 +677,9 @@ right: at connect time, a non-admin needs `protocolParams` in the
 template's `overrides.allowedFields` **and** not excluded by their
 policy's (the same intersection as for creation-time overrides). The template's
 `owner` skips the template side only, admins skip both. Without that
-right, a populated `userParams` grants nothing.
+right, a populated `userParams` grants nothing. The portal does not offer
+a user the parameters they may not override, and the server
+[drops them](#ignored-at-connect) if sent.
 
 On a `kasmvnc` entry, nothing is set at connect time: `userParams` names
 the [user settings](#kasmvnc-user-settings) that users set on their

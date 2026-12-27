@@ -23,7 +23,10 @@ decision depends on the protocol.
 
 A resolution failure (no policy matches, unknown user, template that
 cannot be read) fails closed on both sides: the session opens, the
-clipboard is off in both directions.
+clipboard is off in both directions. The same applies on the guacd
+protocols when the template no longer offers the running protocol, until
+the workspace is reconciled (see
+[Ignored at connect](templates-and-protocols.md#ignored-at-connect)).
 
 ### guacd protocols
 
@@ -33,8 +36,13 @@ At each connection, for each direction:
 2. Take the session's `disable-copy` / `disable-paste` value: the
    user's own value from the connection-settings dialog when the
    template delegates that name in `userParams` and both the template
-   and the policy allow the `protocolParams` override; otherwise the
-   template's `params` value; otherwise nothing.
+   and the policy allow the `protocolParams` override (admins and the
+   template `owner` have
+   [bypasses](templates-and-protocols.md#what-userparams-delegates));
+   otherwise the template's `params` value; otherwise nothing. A user
+   value that is not allowed is
+   [ignored](templates-and-protocols.md#ignored-at-connect), even a
+   restrictive one.
 3. The direction stays open only if the policy grants it **and** that
    value is not `true`. A malformed value closes it too.
 
