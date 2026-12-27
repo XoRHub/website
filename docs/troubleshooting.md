@@ -262,6 +262,20 @@ upload and 503 entries also apply to
   clipboard empty: it is over the policy's
   [size limit](concepts/clipboard.md#size-limits).
 
+## Remote SSH: file transfer problems
+
+How it works: [File transfer over SFTP](guides/remote-workspaces.md#files).
+
+- **No Files section**: tick **Files (SFTP)** on the `ssh` endpoint, check
+  that your policy grants `fileTransfer`, then reconnect.
+- **"Could not reach the workspace files", or the session fails once Files
+  is on**: the machine may refuse the second SSH connection (one-time
+  password, per-account connection limit) or not offer SFTP. The same
+  message shows for a file or folder the SSH account cannot read.
+- **Upload reads "Too large for this workspace's upload limit"**: the file
+  is over your policy's `fileTransfer.maxUploadBytes`. If the transfer had
+  already started, a truncated file is left on the machine.
+
 ## Workspace stuck in Terminating
 
 Read the `TeardownFailed` event/condition on the CR — the finalizer

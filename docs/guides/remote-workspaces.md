@@ -40,6 +40,7 @@ open sessions, nothing else.
   admin Fleet dashboard's *Remote workspaces* tab lists metadata only.
 - [Clipboard policies](../concepts/clipboard.md) apply to remote
   sessions exactly as to provisioned ones, `ssh` included.
+- [File transfer](#files) is available on `ssh` endpoints that enable it.
 
 ## Connection parameters
 
@@ -48,6 +49,54 @@ templates (`GET /api/v1/meta/protocols`): the common parameters by
 default, the rest behind an **advanced parameters** checkbox.
 Platform-owned parameters (hostname, port, credentials, gateways…) are
 refused, at registration and again at connect.
+
+## File transfer over SFTP {#files}
+
+An `ssh` endpoint can serve the machine's files in the session menu's
+**Files** section, over SFTP. `vnc` and `rdp` endpoints have no file
+transfer yet.
+
+Two things are needed:
+
+1. Tick **Files (SFTP)** on the endpoint in the registration form (`files:
+   true` in the API). It is off by default.
+2. The connecting user's policy grants
+   [`fileTransfer`](../concepts/governance.md#file-transfer-audio-and-watermark),
+   upload, download or both.
+
+The gateway reads both when the session starts: reconnect after changing
+either one. Transfers use the terminal's host, port and credentials, over
+a **second SSH connection**. A machine that asks for a one-time password
+or limits an account's connections may refuse it; if sessions stop
+working once Files is on, turn it off again.
+
+:::warning Set a host key
+The server's identity is only verified against the `host-key` connection
+parameter. It is optional; without it the server is **not verified**, for
+the terminal and the files alike.
+:::
+
+- **Browsing** starts at `/`, as the SSH account sees it. Permissions are
+  those of the account.
+- **Uploads** go into the folder shown and **overwrite** a file of the same
+  name. The portal asks first when that name is in the folder listing.
+- **Upload size**: the policy's `fileTransfer.maxUploadBytes` caps **each
+  file**, and the gateway enforces it.
+- **A cut upload leaves a truncated file** on the machine, whether the size
+  limit or anything else stopped it. Delete or re-upload it.
+- **Downloads are held in the browser's memory** before being saved, so
+  very large files may fail. A download that the machine side ends early
+  is saved truncated, without a warning: check the size of important files.
+- Uploads are slower on a high-latency link: each chunk waits for an
+  acknowledgement.
+- A download started from the remote shell with `guacctl` is not handled by
+  the portal.
+
+:::warning Not a data boundary
+`fileTransfer` governs this file transfer, not the session. A user with a
+shell can still move data through the terminal, or from the machine itself
+(`scp`, `curl`).
+:::
 
 ## Targets the api-server refuses
 
@@ -146,7 +195,8 @@ GET    /api/v1/admin/remote-workspaces        # admins: fleet metadata, never cr
 ```
 
 The body of `POST` and `PUT` carries `name`, `hostname`, the protocols
-(`protocols: [{name, port, default, params}]`), an optional
+(`protocols: [{name, port, default, params, files}]`; `files` is accepted
+on `ssh` only, else 400), an optional
 `macAddress` and `credentials`. On `PUT`, a credential field left out
 keeps the stored value, an empty string removes it. `kasmvnc` and `selkies` are
 refused with 400 at registration and at connect.

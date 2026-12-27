@@ -277,10 +277,12 @@ chain, what each browser allows and the behavior per protocol:
 
 Three more policy fields. `audio` applies to every protocol that
 carries sound (`vnc`, `rdp`, `kasmvnc` and [`selkies`](selkies.md);
-`ssh` has none). `fileTransfer` applies to `kasmvnc`, `selkies` and
+`ssh` has none). `fileTransfer` applies to `kasmvnc`, `selkies`,
 in-cluster Linux `vnc` desktops whose template
-[declares the agent](templates-and-protocols.md#vnc-files); `rdp`,
-`ssh` and remote workspaces have no file-transfer route. The
+[declares the agent](templates-and-protocols.md#vnc-files), and remote
+`ssh` endpoints that enable
+[Files (SFTP)](../guides/remote-workspaces.md#files); `rdp` and remote
+`vnc` have no file-transfer route. The
 `watermark` applies to `kasmvnc` only (on Selkies it is unavailable and
 not applied).
 
@@ -294,9 +296,10 @@ behavior before the fields existed.
   section independently per direction. Listing needs either direction.
   On KasmVNC and Selkies, granting `download` also turns printing on
   (print-to-PDF then download is the same egress class).
-- **`fileTransfer.maxUploadBytes`** (optional, **waas-agent only**: kasmvnc,
-  and vnc with the agent) caps one upload request, in bytes, `1024` at least; absent means no policy limit.
-  It counts the whole request (all the files together, plus a little
+- **`fileTransfer.maxUploadBytes`** (optional, in bytes, `1024` at least;
+  absent means no policy limit) caps uploads on kasmvnc, vnc with the
+  agent, and remote `ssh` over SFTP. Over SFTP it counts **each file**.
+  Through the waas-agent it counts the whole request (all the files together, plus a little
   encoding overhead), so a file of exactly the limit is refused. The
   template's [`agent.files.maxUploadSize`](kasmvnc.md#configuring-the-agent)
   still applies and the smaller of the two wins. It is **not applied** on
