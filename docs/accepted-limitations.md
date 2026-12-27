@@ -201,7 +201,7 @@ domains (`waas.xorhub.io/*`, `kubernetes.io/*`, …) are rejected
 server-side:
 
 ```
-[OverrideNotAllowed] overrides.labels: metadata key "waas.xorhub.io/owner" is reserved (domain "waas.xorhub.io" is platform- or Kubernetes-owned)
+[OverrideNotAllowed] overrides.labels: metadata key "waas.xorhub.io/owner" is reserved ("xorhub.io" is on the platform's denylist)
 ```
 
 **Example — what it implies.** The template stamps `team: platform` on

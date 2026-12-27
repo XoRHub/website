@@ -193,6 +193,25 @@ the workspace is not idle-suspended. To keep the old behavior, set
 on your policies. It applies to every protocol, not only KasmVNC. Apply
 the new CRDs first (see [Upgrade](#upgrade)).
 
+### Reserved metadata keys {#metadata-denylist}
+
+Also in 0.9.0, the
+[reserved metadata list](../concepts/placement.md#reserved-metadata-domains)
+is configurable (`workspaces.metadataDenylist`), and its default now also
+refuses `istio-injection` and `gatekeeper.sh` keys (such as
+`admission.gatekeeper.sh/ignore`).
+
+- **A stored template using one of them** is refused at its next spec change,
+  until you remove the key or remove the entry from the list. Check your
+  templates before upgrading.
+- **A stored workspace override** using one does not block the
+  workspace, but the key is no longer applied to its workload.
+- **A key already stamped** on a namespace, a home volume or a
+  Deployment/StatefulSet object stays there.
+
+If your templates rely on one of these keys, remove its entry from the
+list in the same upgrade.
+
 ## Uninstall
 
 ```sh
