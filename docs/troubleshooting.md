@@ -197,6 +197,10 @@ rather than leaving a policy you believe in.
 
 ## Video works, no sound
 
+On `vnc` and `rdp`, check first that the connecting user's policy grants
+[`audio.playback`](concepts/governance.md#file-transfer-audio-and-watermark):
+without it the session is muted, and the portal does not say so.
+
 `enable-audio` alone is not enough over VNC: the template's `vnc`
 protocol entry also needs `exposeAudioPort: true` (opens PulseAudio's
 4713 on the container and Service). Without it the session degrades

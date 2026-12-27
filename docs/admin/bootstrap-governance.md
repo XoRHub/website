@@ -46,11 +46,12 @@ may:
 | Template overrides | `env`, `resources`, `schedule` — still intersected with each template's own allow-list |
 | Remote workspaces | **off** |
 
-File transfer and audio only apply to
+Audio applies to every protocol that carries sound (`vnc`, `rdp`,
+`kasmvnc`, `selkies`). File transfer only applies to
 [KasmVNC](../concepts/templates-and-protocols.md#protocols) and
 [Selkies](../concepts/selkies.md) sessions (both experimental), where
 granting `download` also turns printing on; the watermark only applies
-to KasmVNC. The guacd protocols are unaffected.
+to KasmVNC.
 
 Two things worth a second look before going to production:
 

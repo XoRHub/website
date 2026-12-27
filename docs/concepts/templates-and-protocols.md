@@ -688,7 +688,8 @@ Server-side **audio** needs two things: the `enable-audio` session
 parameter and `exposeAudioPort: true` on the `vnc` protocol entry —
 that opens PulseAudio's port 4713 on the container and Service
 (cluster-internal only). Without the port, sessions degrade silently:
-video OK, no sound.
+video OK, no sound. The connecting user's policy must also grant
+[`audio.playback`](governance.md#file-transfer-audio-and-watermark).
 
 - The port is fixed: 4713 is where the WaaS images' PulseAudio listens.
   Only a `vnc` entry may set `exposeAudioPort` (webhook-enforced), and
