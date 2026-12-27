@@ -221,9 +221,9 @@ spec:
 ```
 
 The sync model is deliberately different from the other metadata
-surfaces (namespace metadata is create-only, workload metadata
-converges by rollout): homeVolume metadata is **synced in place on
-every reconcile**. Editing the template enrolls volumes provisioned
+surfaces (workload metadata converges by rollout): like
+[namespace metadata](placement.md#namespace-metadata), homeVolume
+metadata is **synced in place on every reconcile**. Editing the template enrolls volumes provisioned
 long ago without touching the workspaces — and since PVC metadata sits
 outside the pod-template fingerprint, enabling a backup never restarts
 a desktop.
