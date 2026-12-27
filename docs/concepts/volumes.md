@@ -220,9 +220,9 @@ spec:
           recurring-job-group.longhorn.io/backup-daily: enabled
 ```
 
-The sync model is deliberately different from the other metadata
-surfaces (workload metadata converges by rollout): like
-[namespace metadata](placement.md#namespace-metadata), homeVolume
+Like
+[namespace metadata](placement.md#namespace-metadata) and the
+[workload object's metadata](placement.md#workload-metadata), homeVolume
 metadata is **synced in place on every reconcile**. Editing the template enrolls volumes provisioned
 long ago without touching the workspaces — and since PVC metadata sits
 outside the pod-template fingerprint, enabling a backup never restarts

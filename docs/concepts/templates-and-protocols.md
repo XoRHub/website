@@ -71,9 +71,10 @@ The admission webhook (and the REST API, as `400`s) refuses:
   extra containers.
 
 These mirror the common cases Kubernetes itself refuses, not all of
-them: a container Kubernetes rejects makes the workload update fail,
-which also blocks the pause of the template's existing workspaces until
-the template is fixed.
+them: a container Kubernetes rejects makes the workload update fail. A
+Deployment or StatefulSet workspace can still be paused, but it does not
+resume until the template is fixed (see
+[refused updates](placement.md#refused-updates)).
 
 What the template author takes on:
 
@@ -593,8 +594,9 @@ a template declares a single protocol (`vnc` or `kasmvnc` on linux).
 
 Merge semantics: env/volumes/mounts merge by name (workspace wins),
 nodeSelector merges key-wise, tolerations append, security contexts
-replace. Metadata (`labels`/`annotations`) merges **under** the
-template's workload metadata — platform and template keys always win,
+replace. Metadata (`labels`/`annotations`) merges **over** the
+template's workload metadata — on a same key the workspace wins, only
+platform labels always win, and
 [reserved domains](placement.md#reserved-metadata-domains) are
 rejected. A schedule override replaces the
 template's schedule wholesale.
@@ -638,7 +640,8 @@ never sees it. The panel mirrors the webhook's decision — it never
 replaces it. Part of the set is also editable **after** creation, from
 the workspace's settings tab: env, nodeSelector, tolerations,
 resources, metadata and schedule (applied by rollout — clearing one
-falls back to the template). Security contexts and volumes stay
+falls back to the template; metadata reaches the Deployment or
+StatefulSet object [right away](placement.md#workload-metadata)). Security contexts and volumes stay
 creation-time-only — see
 [Accepted limitations](../accepted-limitations).
 
