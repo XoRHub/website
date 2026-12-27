@@ -486,19 +486,51 @@ Every custom label or annotation a template or workspace sets
 (`placement.namespaceLabels/Annotations`, the workload's
 `labels/annotations`, `homeVolume.volumeClaimTemplate.metadata`, the
 `metadata` override) is checked against the same denylist, at admission
-and again at reconcile. A key is refused when its domain is, or is a
-subdomain of:
+and again at reconcile.
+
+These domains are always refused, subdomains included:
 
 - `kubernetes.io` (so `pod-security.kubernetes.io`, `kubectl.kubernetes.io`…)
 - `k8s.io`
 - `xorhub.io` (the platform's own labels)
-- `argoproj.io`
-- `istio.io`, `linkerd.io`, `vault.hashicorp.com` (injectors)
-- `cilium.io`
-- `openshift.io`
 
-Keys without a domain are allowed. The operator's own labels are
+The rest of the list is yours, in the chart value
+`workspaces.metadataDenylist`, shared by the operator and the api-server.
+By default:
+
+```yaml
+workspaces:
+  metadataDenylist:
+    - argoproj.io         # GitOps ownership
+    - istio.io            # injectors
+    - istio-injection     # a bare key, without a domain
+    - linkerd.io
+    - vault.hashicorp.com
+    - cilium.io
+    - openshift.io
+    - gatekeeper.sh       # includes admission.gatekeeper.sh/ignore
+```
+
+An entry is a domain, which refuses the keys of that domain and of its
+subdomains (`argoproj.io` refuses `argocd.argoproj.io/sync-options`), a
+bare key name, which refuses that exact key without a domain, or a full
+key such as `sidecar.istio.io/inject`, which refuses that key only. You
+may remove any entry, for example `istio-injection` to let a template
+opt its namespaces into the mesh; `[]` keeps only the three domains
+above. Removing an entry lets every template author and, with the
+`metadata` right, every user set those keys where they apply.
+
+Other keys without a domain are allowed. The operator's own labels are
 applied after the merge, so they always win.
+
+:::note
+
+Adding an entry does not clean up what is already there: a key the
+operator stamped earlier on a namespace, a home volume or a
+Deployment/StatefulSet object stays, and the operator no longer updates or
+removes it. Remove it by hand.
+
+:::
 
 ## One pitfall to know about
 
