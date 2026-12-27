@@ -280,9 +280,9 @@ carries sound (`vnc`, `rdp`, `kasmvnc` and [`selkies`](selkies.md);
 `ssh` has none). `fileTransfer` applies to `kasmvnc`, `selkies`,
 in-cluster Linux `vnc` desktops whose template
 [declares the agent](templates-and-protocols.md#vnc-files), and remote
-`ssh` endpoints that enable
-[Files (SFTP)](../guides/remote-workspaces.md#files); `rdp` and remote
-`vnc` have no file-transfer route. The
+`ssh` and `vnc` endpoints that enable
+[Files (SFTP)](../guides/remote-workspaces.md#files); `rdp` has no
+file-transfer route. The
 `watermark` applies to `kasmvnc` only (on Selkies it is unavailable and
 not applied).
 
@@ -298,7 +298,7 @@ behavior before the fields existed.
   (print-to-PDF then download is the same egress class).
 - **`fileTransfer.maxUploadBytes`** (optional, in bytes, `1024` at least;
   absent means no policy limit) caps uploads on kasmvnc, vnc with the
-  agent, and remote `ssh` over SFTP. Over SFTP it counts **each file**.
+  agent, and remote `ssh` and `vnc` over SFTP. Over SFTP it counts **each file**.
   Through the waas-agent it counts the whole request (all the files together, plus a little
   encoding overhead), so a file of exactly the limit is refused. The
   template's [`agent.files.maxUploadSize`](kasmvnc.md#configuring-the-agent)

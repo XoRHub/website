@@ -49,7 +49,7 @@ may:
 Audio applies to every protocol that carries sound (`vnc`, `rdp`,
 `kasmvnc`, `selkies`). File transfer applies to `vnc` desktops whose
 template [declares the agent](../concepts/templates-and-protocols.md#vnc-files),
-to remote `ssh` endpoints that enable
+to remote `ssh` and `vnc` endpoints that enable
 [Files (SFTP)](../guides/remote-workspaces.md#files), and to [KasmVNC](../concepts/templates-and-protocols.md#protocols) and
 [Selkies](../concepts/selkies.md) sessions (both experimental), where
 granting `download` also turns printing on; the watermark only applies

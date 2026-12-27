@@ -35,12 +35,17 @@ open sessions, nothing else.
   only lists which keys are stored, `credentialKeys`). For that the
   api-server's Role holds `get`, `create`, `update` and `delete` on
   Secrets, without `list` or `watch`.
+- **A new hostname drops the stored secrets**: changing an entry's
+  hostname deletes every stored password and key, the
+  [SFTP login](#vnc-sftp) included, so they are never sent to another
+  machine. Type them again in the same edit.
 - **Private entries**: each entry belongs strictly to its creator —
   even admins cannot see another user's remotes or credentials. The
   admin Fleet dashboard's *Remote workspaces* tab lists metadata only.
 - [Clipboard policies](../concepts/clipboard.md) apply to remote
   sessions exactly as to provisioned ones, `ssh` included.
-- [File transfer](#files) is available on `ssh` endpoints that enable it.
+- [File transfer](#files) is available on `ssh` and `vnc` endpoints that
+  enable it.
 
 ## Connection parameters
 
@@ -52,11 +57,11 @@ refused, at registration and again at connect.
 
 ## File transfer over SFTP {#files}
 
-An `ssh` endpoint can serve the machine's files in the session menu's
-**Files** section, over SFTP. `vnc` and `rdp` endpoints have no file
+An `ssh` or `vnc` endpoint can serve the machine's files in the session
+menu's **Files** section, over SFTP. `rdp` endpoints have no file
 transfer yet.
 
-Two things are needed:
+Two things are needed, plus an [SSH login](#vnc-sftp) on `vnc`:
 
 1. Tick **Files (SFTP)** on the endpoint in the registration form (`files:
    true` in the API). It is off by default.
@@ -65,16 +70,37 @@ Two things are needed:
    upload, download or both.
 
 The gateway reads both when the session starts: reconnect after changing
-either one. Transfers use the terminal's host, port and credentials, over
-a **second SSH connection**. A machine that asks for a one-time password
-or limits an account's connections may refuse it; if sessions stop
-working once Files is on, turn it off again.
+either one. On `ssh`, transfers use the terminal's host, port and
+credentials, over a **second SSH connection**. A machine that asks for a
+one-time password or limits an account's connections may refuse it. On
+`ssh` and `vnc` alike, **a failed SSH connection ends the whole session**;
+if sessions stop working once Files is on, turn it off again.
 
 :::warning Set a host key
-The server's identity is only verified against the `host-key` connection
-parameter. It is optional; without it the server is **not verified**, for
-the terminal and the files alike.
+The SSH server's identity is only verified against a host key: the
+`host-key` connection parameter on `ssh`, the **SSH host key** field of
+the [SFTP login](#vnc-sftp) on `vnc`. It is optional; without it the
+server is **not verified** (on `ssh`, for the terminal and the files
+alike).
 :::
+
+### SSH login on vnc endpoints {#vnc-sftp}
+
+The VNC password is **never** used for SSH: a `vnc` endpoint with Files on
+asks for an SSH login of its own, to the SSH server on the same hostname.
+
+- **Username**, plus a **password** or a **private key** (with its
+  passphrase if it has one). If both are stored, the key is used; in the
+  form, typing a new password without a key removes the stored key.
+- **SSH port**, optional (22 when unset).
+- **Host key**, optional: one `known_hosts` line (host, key type, key),
+  such as `203.0.113.10 ssh-ed25519 AAAA…`.
+
+Until a username and a password or key are stored, file transfer is
+**off** and connecting shows a warning; the VNC session itself works.
+The login is write-only, like the other credentials. Changing the SSH
+port deletes it, and changing the hostname deletes it along with every
+other stored password and key: type it again.
 
 - **Browsing** starts at `/`, as the SSH account sees it. Permissions are
   those of the account.
@@ -195,11 +221,16 @@ GET    /api/v1/admin/remote-workspaces        # admins: fleet metadata, never cr
 ```
 
 The body of `POST` and `PUT` carries `name`, `hostname`, the protocols
-(`protocols: [{name, port, default, params, files}]`; `files` is accepted
-on `ssh` only, else 400), an optional
-`macAddress` and `credentials`. On `PUT`, a credential field left out
-keeps the stored value, an empty string removes it. `kasmvnc` and `selkies` are
-refused with 400 at registration and at connect.
+(`protocols: [{name, port, default, params, files, sftp}]`; `files` is
+accepted on `ssh` and `vnc` only, else 400; `sftp: {port, hostKey}` is the
+SSH server of a `vnc` endpoint's files), an optional `macAddress` and
+`credentials`. The SSH login of those files goes in `sftpUsername`,
+`sftpPassword`, `sftpPrivateKey` and `sftpPassphrase`. On `PUT`, a
+credential field left out keeps the stored value and an empty string
+removes it, except after a
+[hostname or SFTP port change](#vnc-sftp), where stored secrets are
+deleted unless sent again. `kasmvnc` and `selkies` are refused with 400 at
+registration and at connect.
 
 The audit trail records `remote_workspace.created`, `.updated`,
 `.deleted` and `.woke`, and `session.started` for each connection
