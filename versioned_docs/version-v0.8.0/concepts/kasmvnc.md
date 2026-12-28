@@ -27,8 +27,7 @@ which is the user wwt injects (the image must already know it). Upgrading from 0
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
 :::danger Administrators: use a non-admin account
-A KasmVNC desktop shares the portal's web origin, so code running inside
-it can act with your portal session. See
+A KasmVNC desktop is not isolated from your portal session. See
 [the limitation](../accepted-limitations.md#desktop-origin).
 :::
 

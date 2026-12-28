@@ -9,18 +9,15 @@ description: What is accepted as it is — KasmVNC desktops sharing the portal's
 ## KasmVNC shares the portal's web origin {#desktop-origin}
 
 [KasmVNC](concepts/kasmvnc.md) desktops serve their own web pages, on the
-**same web origin as the portal**. Code running inside such a desktop can
-therefore act with the portal session of the signed-in person viewing it —
-**with an administrator's rights if that person is an administrator**.
+**same web origin as the portal**, so they are **not isolated from the portal
+session** of the person viewing them.
 
 - **Administrators: open these desktops from a non-admin account.**
-- Treat untrusted content inside these desktops (files, web pages,
-  applications, images you do not control) as able to reach the account
-  you are viewing them with.
+- Only offer images you trust, and do not open untrusted content in these
+  desktops.
 
-The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned: the portal
-draws those sessions itself and loads no page from the desktop. Serving
-these desktops from a separate origin is being studied.
+The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned. Serving these
+desktops from a separate origin is being studied.
 
 ## Rights without a portal UI
 
