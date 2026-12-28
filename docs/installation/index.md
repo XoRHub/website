@@ -82,8 +82,12 @@ The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
 the same tag as the other components: if you mirror images (for an
 air-gapped install, for example), mirror it too.
 
-Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
-**`waas-agent`**. This is a breaking change:
+## Upgrading to 0.9.0 {#upgrading-to-09}
+
+### The sidecar is now `waas-agent` {#waas-agent}
+
+The `kasmvnc-sidecar` component is renamed to **`waas-agent`**. This is a
+breaking change:
 
 - The chart values `operator.kasmvncSidecar.*` are gone, with no chart
   replacement: the agent is now configured on each template, in the `agent`
@@ -125,14 +129,14 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
 
 ### A hostname for KasmVNC and Selkies desktops {#desktops-host}
 
-Also in 0.9.0, the optional `desktops.host` serves these desktops on a
-hostname of their own, away from the portal's session. Nothing changes
-until you set it. If you offer either protocol, we recommend it: see
+The optional `desktops.host` serves these desktops on a hostname of their
+own, away from the portal's session. Nothing changes until you set it. If
+you offer either protocol, we recommend it: see
 [A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
 
 ### Workspaces only touch their own objects {#name-conflict}
 
-Also in 0.9.0, the operator updates, deletes or takes over an object only
+The operator updates, deletes or takes over an object only
 when its labels say it belongs to the workspace. Otherwise the workspace
 goes `Failed` with the reason
 [`NameConflict`](../troubleshooting.md#name-conflict).
@@ -150,8 +154,6 @@ Label those that are workspace homes, as described in
 [Volumes](../concepts/volumes.md#owner-label).
 
 ### Pauses, schedules and quotas {#pause-schedule}
-
-Also in 0.9.0:
 
 - **A pause holds until the next scheduled start**, whoever made it. A
   workspace created paused or idle-suspended during its uptime window used
@@ -171,8 +173,6 @@ Also in 0.9.0:
 
 ### API and administrator rights {#api-rights}
 
-Also in 0.9.0:
-
 - **Breaking: `POST /api/v1/workspaces` refuses another user's `ownerId`**
   with a 400, for administrators too. Scripts that created workspaces for
   others must change: each user creates their own.
@@ -184,7 +184,7 @@ Also in 0.9.0:
 
 ### Audio policy now applies to vnc and rdp {#guacd-audio}
 
-Also in 0.9.0, the policy's
+The policy's
 [`audio`](../concepts/governance.md#file-transfer-audio-and-watermark)
 block is applied to `vnc` and `rdp` sessions, where it had no effect
 before. This is a breaking change: **a policy without an `audio` block
@@ -195,7 +195,7 @@ with the rest of the app.
 
 ### KasmVNC options are locked down {#kasmvnc-lockdown}
 
-Also in 0.9.0, WaaS forces or refuses a set of `kasmvnc.yaml` keys and
+WaaS forces or refuses a set of `kasmvnc.yaml` keys and
 environment variables, listed in
 [Locked-down options](../concepts/kasmvnc.md#locked-down-options).
 Check your kasmvnc templates against that list.
@@ -217,8 +217,6 @@ Check your kasmvnc templates against that list.
 
 ### KasmVNC: clipboard size limits and one connection {#kasmvnc-one-connection}
 
-Also in 0.9.0:
-
 - **A second connection now closes the first one**, and the client no
   longer reconnects by itself, see
   [One connection per desktop](../concepts/kasmvnc.md#one-connection).
@@ -237,7 +235,7 @@ Also in 0.9.0:
 
 ### KasmVNC: user settings {#kasmvnc-user-settings}
 
-Also in 0.9.0, templates can open
+Templates can open
 [some KasmVNC settings to their users](../concepts/templates-and-protocols.md#kasmvnc-user-settings).
 Check your kasmvnc templates:
 
@@ -250,7 +248,7 @@ Check your kasmvnc templates:
 
 ### KasmVNC: no more 20-minute disconnect {#idle-disconnect}
 
-Also in 0.9.0, KasmVNC sessions are **no longer disconnected after 20
+KasmVNC sessions are **no longer disconnected after 20
 minutes without input**. A forgotten tab now keeps its session open, so
 the workspace is not idle-suspended. To keep the old behavior, set
 [`lifecycle.idleDisconnectAfter: 20m`](../concepts/workspace-lifecycle.md#idle-disconnect)
@@ -259,7 +257,7 @@ the new CRDs first (see [Upgrade](#upgrade)).
 
 ### Reserved metadata keys {#metadata-denylist}
 
-Also in 0.9.0, the
+The
 [reserved metadata list](../concepts/placement.md#reserved-metadata-domains)
 is configurable (`workspaces.metadataDenylist`), and its default now also
 refuses `istio-injection` and `gatekeeper.sh` keys (such as
