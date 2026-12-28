@@ -520,6 +520,9 @@ opt its namespaces into the mesh; `[]` keeps only the three domains
 above. Removing an entry lets every template author and, with the
 `metadata` right, every user set those keys where they apply.
 
+If your cluster uses Multus, add `cni.cncf.io` to stop templates and
+workspaces from attaching extra networks.
+
 Other keys without a domain are allowed. The operator's own labels are
 applied after the merge, so they always win.
 

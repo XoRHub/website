@@ -251,7 +251,8 @@ pod is the admin's, with these levers:
     printing and the files section keep following the policy.
 
   They narrow what the desktop offers; they are **not a sandbox** (the
-  container still starts as root).
+  container still starts as root). To keep users from changing them, leave
+  `env` out of the template's `overrides.allowedFields`.
 - **A derived image** without sudo, or built to run as a non-root user:
   the published images start as root, so `runAsNonRoot` cannot simply be
   set on the template.

@@ -105,7 +105,8 @@ other stored password and key: type it again.
 - **Browsing** starts at `/`, as the SSH account sees it. Permissions are
   those of the account.
 - **Uploads** go into the folder shown and **overwrite** a file of the same
-  name. The portal asks first when that name is in the folder listing.
+  name. The portal asks first when that name is in the folder listing, or
+  when it does not know what the folder contains.
 - **Upload size**: the policy's `fileTransfer.maxUploadBytes` caps **each
   file**, and the gateway enforces it.
 - **A cut upload leaves a truncated file** on the machine, whether the size

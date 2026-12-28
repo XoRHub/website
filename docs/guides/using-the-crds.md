@@ -36,6 +36,9 @@ The admission webhook binds each workspace to a trusted identity:
 - `spec.owner` must equal **your authenticated Kubernetes username** —
   writing someone else's name is denied (`IdentityViolation`);
 - owner is **immutable** after creation;
+- the workspace name and `spec.owner` are limited to 63 characters:
+  letters, digits, `-`, `_` and `.`. If your Kubernetes username is an
+  email address, create your workspaces from the portal instead;
 - the platform's identity annotations are reserved for the api-server —
   never set `waas.xorhub.io/*` identity annotations yourself.
 

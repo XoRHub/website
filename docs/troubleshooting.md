@@ -32,6 +32,8 @@ HTTP 403, the `Ready` condition and the portal alike.
 | `IdentityViolation` | `spec.owner` ≠ your authenticated user, or forged identity annotations | set `owner` to your own username; never set `waas.xorhub.io/*` identity annotations |
 | `OverrideNotAllowed` | an override field is not delegated to you | template ∩ policy `overrides.allowedFields` must contain the field |
 | `PlacementDenied` | the `targetNamespace` you asked for is neither the resolved default, nor labeled with your ownership, nor a free name in your `waas-<user>` territory — a name inside your prefix that already belongs to another user is refused | drop `targetNamespace` to take the default, or ask an admin (they may place anywhere) |
+| `PlacementDenied`, "labeled for another owner" | the default namespace already exists and its `waas.xorhub.io/owner` label names another user | an admin corrects the label if the namespace is really this user's, or changes the [placement pattern](concepts/placement.md#how-the-target-namespace-is-resolved) |
+| `PlacementDenied`, "cannot be used as a label value" | the workspace name or `spec.owner` is too long, or has a character Kubernetes refuses | see [Identity with direct kubectl](guides/using-the-crds.md#identity-with-direct-kubectl) |
 
 A user whose group mirror is empty matches only subjects-less policies —
 that's the "everyone gets the default policy" symptom, not a priority

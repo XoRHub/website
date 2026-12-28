@@ -153,6 +153,10 @@ kubectl get pvc -A -l '!waas.xorhub.io/owner'
 Label those that are workspace homes, as described in
 [Volumes](../concepts/volumes.md#owner-label).
 
+If you put the `waas.xorhub.io/owner` label on a namespace shared by
+several users, remove it: only the user it names and administrators can
+now create workspaces there. Existing workspaces keep working.
+
 ### Pauses, schedules and quotas {#pause-schedule}
 
 - **A pause holds until the next scheduled start**, whoever made it. A
