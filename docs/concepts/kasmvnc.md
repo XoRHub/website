@@ -18,7 +18,8 @@ native web client, reverse-proxied by the platform (see
 itself). This page covers what such a session offers on top of the
 desktop, who controls each feature, and what the admin has to know.
 
-A session is served under `/p/kasmvnc/<session>/`; the home directory
+A session is served under `/p/kasmvnc/<session>/`, and its files and audio
+under `/p/agent/<session>/`; the home directory
 defaults to `/home/kasm-user` (the `kasmweb/*` images' home). The
 platform authenticates to KasmVNC as the HTTP Basic user `kasm_user`
 with the generated password; an image registering another user names it
@@ -27,9 +28,10 @@ which is the user wwt injects (the image must already know it). Upgrading from 0
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
 :::danger Administrators: use a non-admin account
-A KasmVNC desktop shares the portal's web origin, so code running inside
-it can act with your portal session. See
-[the limitation](../accepted-limitations.md#desktop-origin).
+By default a KasmVNC desktop shares the portal's web origin, so code
+running inside it can act with your portal session. See
+[the limitation](../accepted-limitations.md#desktop-origin) and
+[the hostname that lifts it](../installation/configuration.md#desktops-host).
 :::
 
 ## What users get
@@ -158,16 +160,18 @@ flowchart LR
   `limits.perWorkspace.sidecars`. See
   [Governance](governance.md#sidecar-and-resource-limits).
 - **No `VNC_PW`, no agent**: a kasmvnc template whose desktop has no
-  `VNC_PW` env gets no sidecar. The Files section then answers 503 and
-  audio reads "not available".
+  `VNC_PW` env gets no sidecar. The session menu then shows neither Files
+  nor Audio.
 - **Identity**: it runs as the desktop's uid/gid when the security
   contexts set them, else as the template's `imageProfile.uid`/`gid`,
   else `1000`/`1000` (see
   [Image profile](templates-and-protocols.md#image-profile)).
 - **Rollout**: the sidecar is part of the pod template, so it reaches an
   already-running kasmvnc workspace at its next scale-up (pause and
-  resume, or a reload). Until then the workspace shows as drifted and
-  Files says file transfer is not available yet. This is not a one-off:
+  resume, or a reload). Until then the workspace shows as drifted, and a
+  desktop running without the sidecar shows no Files and no Audio section.
+  One started by 0.8 keeps its sidecar, under the former name
+  `kasmvnc-sidecar`, files and audio included. This is not a one-off:
   every platform release changes the sidecar's image tag, and a change
   of the template's `agent` block edits the pod, so either one shows
   running kasmvnc workspaces as drifted again until their next scale-up.

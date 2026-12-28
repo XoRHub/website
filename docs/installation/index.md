@@ -104,8 +104,9 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
   so it trips that refusal even if you never set the key: use
   `--reset-then-reuse-values` instead, and add
   `--set operator.kasmvncSidecar=null` if you did set it.
-- The container name `waas-agent` is now reserved: rename any container of
-  that name declared by a template before upgrading.
+- The container names `waas-agent` and `kasmvnc-sidecar` are now reserved:
+  rename any container of either name declared by a template before
+  upgrading.
 - Upgrade the app along with the chart: an operator older than 0.9.0 ignores
   the new envs and silently runs without the agent.
 - If you mirror images, mirror `<image.registry>/waas-agent:<tag>`.
@@ -113,10 +114,73 @@ Upgrading to 0.9.0: the `kasmvnc-sidecar` component is renamed to
   [`fileTransfer.maxUploadBytes`](../concepts/governance.md#file-transfer-audio-and-watermark)
   is applied by the gateway (`wwt`): an older gateway ignores it, so upgrade
   it too before relying on the limit.
-- New in the same release,
-  [file transfer on vnc](../concepts/templates-and-protocols.md#vnc-files)
-  adds the `/p/agent` route, served by `wwt`. The chart's Ingress and
-  HTTPRoute include it; add it to any hand-written one.
+- **New `/p/agent` route**, served by `wwt`. It carries the files of `vnc`
+  sessions (new, see
+  [file transfer on vnc](../concepts/templates-and-protocols.md#vnc-files))
+  and the files and audio of `kasmvnc` sessions, which leave
+  `/p/kasmvnc/…/waas/`. The chart's Ingress and HTTPRoute include it. Add it
+  to any [hand-written routing](configuration.md#custom-routing) or WAF
+  rule, or files and audio stop working on KasmVNC.
+- Reload the portal tabs left open during the upgrade.
+
+### A hostname for KasmVNC and Selkies desktops {#desktops-host}
+
+Also in 0.9.0, the optional `desktops.host` serves these desktops on a
+hostname of their own, away from the portal's session. Nothing changes
+until you set it. If you offer either protocol, we recommend it: see
+[A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
+
+### Workspaces only touch their own objects {#name-conflict}
+
+Also in 0.9.0, the operator updates, deletes or takes over an object only
+when its labels say it belongs to the workspace. Otherwise the workspace
+goes `Failed` with the reason
+[`NameConflict`](../troubleshooting.md#name-conflict).
+
+Objects the operator created already carry these labels. Check the ones
+that did not come from it, such as a **home PVC you created or restored by
+hand**: without the `waas.xorhub.io/owner` label it used to be accepted,
+and it is now refused. List them before upgrading:
+
+```sh
+kubectl get pvc -A -l '!waas.xorhub.io/owner'
+```
+
+Label those that are workspace homes, as described in
+[Volumes](../concepts/volumes.md#owner-label).
+
+### Pauses, schedules and quotas {#pause-schedule}
+
+Also in 0.9.0:
+
+- **A pause holds until the next scheduled start**, whoever made it. A
+  workspace created paused or idle-suspended during its uptime window used
+  to be started again by its schedule. See
+  [When a manual action meets the schedule](../concepts/workspace-lifecycle.md#when-a-manual-action-meets-the-schedule),
+  also for pauses made with `kubectl` or GitOps.
+- **The scheduled start of a paused workspace is checked against the
+  policy** and can be refused, for example when the running quota is
+  reached.
+- **A resume and a scheduled start restart the
+  [idle clock](../concepts/workspace-lifecycle.md#idle-suspend)**: a
+  desktop is no longer suspended minutes after it came back.
+- **Home volumes count at their real size** in every
+  [storage quota](../concepts/volumes.md#quotas) check and in the portal. A
+  user with a re-attached volume larger than its template's size may see
+  their usage go up, and be refused a new workspace.
+
+### API and administrator rights {#api-rights}
+
+Also in 0.9.0:
+
+- **Breaking: `POST /api/v1/workspaces` refuses another user's `ownerId`**
+  with a 400, for administrators too. Scripts that created workspaces for
+  others must change: each user creates their own.
+- **A user who is no longer an admin** can no longer change the overrides
+  of their workspaces with admin rights, see
+  [Override restriction](../concepts/governance.md#override-restriction).
+- **Request bodies over 1 MiB are refused** with a 413, see
+  [Scripts and CI](../concepts/governance.md#scripts-and-ci).
 
 ### Audio policy now applies to vnc and rdp {#guacd-audio}
 

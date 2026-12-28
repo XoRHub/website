@@ -16,9 +16,9 @@ cards and by `kubectl get workspace`:
 | `Pending` | accepted, not yet reconciled | none |
 | `Provisioning` | starting up, not ready | scaling up |
 | `Running` | desktop up and reachable | 1 replica, ready |
-| `Paused` | **user** paused it manually | scaled to 0 |
+| `Paused` | paused by its **user**, created paused, or [idle-suspended](#idle-suspend) | scaled to 0 |
 | `Stopped` | **scheduled** downtime window | scaled to 0 |
-| `Failed` | admission/governance denial, or the desktop pod stuck in a container error (`CrashLoopBackOff`, `ImagePullBackOff`, eviction…) — recovers to `Provisioning`/`Running` on its own once the pod comes up | none/blocked |
+| `Failed` | admission/governance denial, a [name already taken](../troubleshooting.md#name-conflict), or the desktop pod stuck in a container error (`CrashLoopBackOff`, `ImagePullBackOff`, eviction…) — recovers to `Provisioning`/`Running` on its own once the pod comes up | none/blocked |
 | `Terminating` | being deleted | tearing down |
 
 `Paused` and `Stopped` share the same scale-to-0 mechanism; they only
@@ -31,7 +31,7 @@ offer the right action (resume vs "next uptime at …").
 
 | Type | True when |
 |---|---|
-| `Ready` | the workload reports ready — when `False`, its reason is `Provisioning`, `Paused`, an admission denial code (`ImageNotInCatalog`, `QuotaExceeded`, `PullSecretMissing`, …) or the kubelet's container error reason verbatim (`CrashLoopBackOff`, `ImagePullBackOff`, `ErrImagePull`, `CreateContainerConfigError`, `Evicted`, …), with the last exit code and termination reason (such as `OOMKilled`) in the message when the container crashed |
+| `Ready` | the workload reports ready — when `False`, its reason is `Provisioning`, `Paused`, `NameConflict`, an admission denial code (`ImageNotInCatalog`, `QuotaExceeded`, `PullSecretMissing`, …) or the kubelet's container error reason verbatim (`CrashLoopBackOff`, `ImagePullBackOff`, `ErrImagePull`, `CreateContainerConfigError`, `Evicted`, …), with the last exit code and termination reason (such as `OOMKilled`) in the message when the container crashed |
 | `ConnectionReady` | the desktop server **accepts TCP connections** on the default protocol port. Pod readiness proves the container runs; this proves the desktop actually listens. Reasons: `DesktopListening`, `DesktopNotListening` (the pod is ready but the port refuses connections), `DesktopDown` (the workload is not ready) |
 
 `WorkspaceTemplate` and `WorkspacePolicy` have no status by design: the
@@ -60,7 +60,8 @@ a resume can be denied with `[QuotaExceeded] … running workspace quota
 reached (N/N); pause a workspace to free a slot`. The portal shows the
 denial on the workspace card; freeing a slot (pause or delete another
 workspace) unblocks it. The flip side: a workspace can be **created
-paused** and take no running slot until its first resume.
+paused** and take no running slot until it first starts (a resume, or its
+[schedule](#when-a-manual-action-meets-the-schedule)).
 
 - **Deployment / StatefulSet**: `spec.replicas` patched 0 ⇄ 1 in place.
   The Service is kept across pause (stable in-cluster DNS name; it has
@@ -105,11 +106,55 @@ opposite kind**, then the schedule regains control:
 - Manual **resume** during a downtime window → stays up until the next
   scheduled **stop** (wake it after hours, it runs the evening, stops on
   schedule).
-- Manual **pause** during an uptime window → stays down until the next
-  scheduled **start** ("done for today", back tomorrow morning).
+- **Pause** during an uptime window → stays down until the next
+  scheduled **start** ("done for today", back tomorrow morning). The same
+  holds for a workspace created paused and for an
+  [idle suspend](#idle-suspend).
 
 With no schedule, `spec.paused` is the only signal — pure manual
 pause/resume.
+
+**The scheduled start of a paused workspace** goes through the same checks
+as a resume. If it is refused (running quota reached, image disabled), the
+workspace stays `Paused`, its `Ready` condition reads "scheduled start
+refused, the workspace stays paused: …" with the reason, and the start is
+retried every 30 seconds. Once it has started, `spec.paused` is still
+`true` on the CR: the operator never rewrites it. The portal and the API
+report the workspace as running (`paused: false`).
+
+:::note Pausing with kubectl or GitOps
+The rule relies on the time of the action, which only the portal and the
+API record, in the `waas.xorhub.io/manual-state-at` annotation. When only
+`spec.paused` is edited on a workspace that has a schedule, **the schedule
+decides**: a workspace paused that way during an uptime window starts
+again. To hold the pause until the next scheduled start, write the
+annotation with it:
+
+```sh
+kubectl -n <cr-namespace> patch workspace <name> --type=merge -p \
+  "{\"metadata\":{\"annotations\":{\"waas.xorhub.io/manual-state-at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}},\"spec\":{\"paused\":true}}"
+```
+:::
+
+## Idle suspend {#idle-suspend}
+
+`lifecycle.idleSuspendAfter` in the
+[`WorkspacePolicy`](../reference/crds/workspacepolicy) pauses a workspace
+nobody has used for that long. A workspace with an open session is never
+idle. Otherwise the clock starts at the **latest** of:
+
+- the workspace's creation;
+- its last pause or resume through the portal or the API;
+- its last scheduled start;
+- the end of its last session.
+
+So a desktop just resumed, or started by its schedule in the morning, gets
+the full delay before it is suspended. A resume made with `kubectl` does
+not restart the clock, unless it writes the annotation above.
+
+The check runs every 5 minutes (`WAAS_IDLE_SWEEP_INTERVAL`, an environment
+variable to set through
+[`apiServer.extraEnv`](../installation/configuration.md#extra-env-volumes-and-mounts)).
 
 ## Idle disconnect {#idle-disconnect}
 
@@ -173,3 +218,6 @@ Over the API it is `POST /api/v1/workspaces/{id}/reload`. It only
 applies to a `Running` workspace and answers **409** otherwise (a
 workspace that is down picks the change up when it next starts). A
 reload with nothing pending is consumed silently.
+
+Saving the settings of a workspace without touching its CPU and memory
+sliders never resizes it, even when its size is outside today's bounds.

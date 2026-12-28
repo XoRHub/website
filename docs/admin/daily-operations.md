@@ -146,7 +146,8 @@ quota) that's fine, just mirror the change in Git.
   Fleet → Volumes, audited) deletes them — and they count against the
   owner's storage quota, so "quota full" complaints often end there.
 - The waas repo ships `hack/audit-orphans.sh` for a periodic sweep of
-  anything a bypassed finalizer or pre-feature deletion left behind.
+  anything a bypassed finalizer or pre-feature deletion left behind
+  ([how it decides](../concepts/workspace-deletion.md#when-teardown-fails)).
 
 ### People care
 

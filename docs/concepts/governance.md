@@ -130,7 +130,8 @@ Notable properties:
 - **Grandfathering**: an unchanged spec is always re-admitted; running
   workspaces are never torn down by a policy change (they still count
   toward quotas). The exception is lifecycle: `maxLifetime` deletes
-  expired workspaces, `idleSuspendAfter` pauses session-less ones.
+  expired workspaces, `idleSuspendAfter` pauses
+  [unused ones](workspace-lifecycle.md#idle-suspend).
 - **Pausing is exempt** from override checks — it only frees compute,
   so a workspace that no longer complies can always be paused; resuming
   re-runs the full check.
@@ -149,6 +150,10 @@ Notable properties:
   [`operator.policyBypass`](../installation/configuration.md#policy-bypass)
   (default `system:masters`) setting them is denied `IdentityViolation`, and they are immutable after creation, whoever
   calls.
+- **Nobody creates a workspace for someone else**, administrators
+  included: `POST /api/v1/workspaces` with another user's `ownerId`
+  answers **400** (`ownerId: a workspace can only be created for
+  yourself`). Leave the field out. Each user creates their own.
 
 ## Two workspace quotas: ownership vs concurrency
 
@@ -162,8 +167,20 @@ The policy has two independent per-user counts:
   *running* at once. Paused workspaces and retained volumes do **not**
   count: pausing frees a slot, resuming re-acquires one.
 
-The running quota guards the two transitions **into** compute —
-creating a non-paused workspace and resuming a paused one. When the
+What counts as running is what the operator reports, not `spec.paused`
+alone:
+
+- a workspace being paused keeps its slot **until its desktop has
+  stopped** (phase `Paused`). The portal's "pause another workspace first"
+  waits for that before it creates the new one;
+- a workspace [stopped by its schedule](workspace-lifecycle.md#scheduled-uptime--downtime)
+  keeps its slot: it starts again on its own;
+- a paused workspace that its schedule started again counts.
+
+The running quota guards the transitions **into** compute: creating a
+non-paused workspace, resuming a paused one, and the
+[scheduled start](workspace-lifecycle.md#when-a-manual-action-meets-the-schedule) of a paused
+one. When the
 slots are full the webhook denies with
 
 ```
@@ -178,7 +195,7 @@ Because only the *running* state is capped, a workspace can be
 **created paused** (`spec.paused: true` at creation, or the portal's
 "create paused" choice when your slots are full): it exists, owns its
 home volume, counts toward `maxWorkspaces` — but takes no running slot
-until its first resume, which runs the full admission check.
+until it first starts, which runs the full check.
 
 Either field absent means unlimited on that axis. The portal banner
 shows both counters (`used/max` workspaces and running).
@@ -361,6 +378,21 @@ with the template's own list. Absent block = no policy restriction;
 empty list = all overrides forbidden. Platform admins bypass both
 lists; a template's `owner` bypasses the template list only.
 
+**After losing the admin role**, a user's rights on the workspaces they
+created as an admin are those they hold today:
+
+- what they had set stays in place and still applies;
+- any override or size they add or change through the portal or the API
+  must be allowed to them now, or it is refused with the usual
+  `[ReasonCode] message` (403);
+- they can always remove what they had set, clearing a field as a whole.
+  The connection settings dialog lists the KasmVNC settings concerned as
+  "Set by an administrator and still applied".
+
+The other way round, a user who becomes an admin gets the admin override
+rights on the workspaces they create from then on: a workspace keeps the
+role recorded at its creation.
+
 :::warning `volumes` and the security contexts are not like the others
 
 Most fields on that list are bounded by their own type — `resources` is
@@ -424,8 +456,14 @@ What that means day to day:
   since the ingress terminates TLS. Make sure your ingress sets it.
 - **A cookie-authenticated request from another origin is refused**
   (`401 cross-site request rejected`, without signing you out): when
-  the browser sends `Sec-Fetch-Site`, it must be `same-origin`. Sign-in
-  is guarded the same way and answers `403`.
+  the browser sends `Sec-Fetch-Site`, it must be `same-origin`. Browsers
+  do not send it over plain HTTP: the `Origin` header, when present, must
+  then name the host the request was sent to, so a proxy in front of the
+  portal must forward the original `Host`. Sign-in is guarded the same way
+  and answers `403`.
+- **A request carrying two session cookies is refused** (`401 more than
+  one session cookie`): delete the cookies of the portal's domain in the
+  browser, then sign in again.
 
 ### Changes take effect on the next request, not in 8 hours
 
@@ -524,6 +562,12 @@ curl -H "Authorization: Bearer $TOKEN" https://waas.example.com/api/v1/workspace
 The same rules apply to it — deactivate the account and the token stops
 working on the next call. Scripts use the header, not the cookie: the
 cookie is a browser transport.
+
+**A request body is limited to 1 MiB** on the whole API. A larger one
+answers **413**, with the problem type
+`https://waas.xorhub.io/problems/payload-too-large`. The limit is not
+configurable. Session file uploads do not go through the API and have
+[their own limit](../installation/configuration.md#kasmvnc-uploads).
 
 With [`disableLocalLogin`](../installation/configuration.md#authentication-oidc-sso)
 set, `POST /api/v1/auth/login` answers **404** for every account,

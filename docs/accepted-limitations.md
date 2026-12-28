@@ -1,18 +1,26 @@
 ---
 sidebar_position: 10
 title: Accepted limitations
-description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin, and the delegated rights the portal does not surface.
+description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin by default, what remains once they have their own hostname, and the delegated rights the portal does not surface.
 ---
 
 # Accepted limitations
 
-## KasmVNC and Selkies share the portal's web origin {#desktop-origin}
+## KasmVNC and Selkies share the portal's web origin by default {#desktop-origin}
 
 [KasmVNC](concepts/kasmvnc.md) and [Selkies](concepts/selkies.md) desktops
-serve their own web pages, on the **same web origin as the portal**. Code
+serve their own web pages. By default these come from the **same web
+origin as the portal**. Code
 running inside such a desktop can therefore act with the portal session
 of the signed-in person viewing it — **with an administrator's rights if
 that person is an administrator**.
+
+**The fix is a hostname of their own**: set the chart's
+[`desktops.host`](installation/configuration.md#desktops-host). The
+browser then keeps these pages away from the portal and its API. It is off
+by default because it needs a second DNS name and a certificate for it.
+
+Without it:
 
 - **Administrators: open these desktops from a non-admin account.**
 - Treat untrusted content inside these desktops (files, web pages,
@@ -20,8 +28,24 @@ that person is an administrator**.
   you are viewing them with.
 
 The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned: the portal
-draws those sessions itself and loads no page from the desktop. Serving
-these desktops from a separate origin is being studied.
+draws those sessions itself and loads no page from the desktop.
+
+### What remains with a separate hostname {#desktops-host-limits}
+
+- **All KasmVNC and Selkies desktops share that one hostname.** They are
+  separated from the portal, not from each other: do not open a desktop you
+  do not trust next to a sensitive one in the same browser.
+- **A desktop's page can still send the browser tab to another site**
+  after you click inside it. If a sign-in page shows up unexpectedly, check
+  the address bar before you type a password.
+- **A desktop's page can still disturb the portal's sign-in** in the same
+  browser, because both names share a parent domain. If the portal answers
+  `more than one session cookie`, delete the cookies of that domain and
+  sign in again; if you find yourself in an account that is not yours, do
+  the same. A later release is planned to close this.
+
+Limiting [which images users can run](concepts/governance.md) is what
+bounds these three.
 
 ## Rights without a portal UI
 

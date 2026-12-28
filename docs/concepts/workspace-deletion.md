@@ -22,6 +22,7 @@ prune, or a policy TTL.
 | Home PVC | finalizer, applying your keep/delete choice — see [Volumes](volumes) |
 | ResourceQuota + NetworkPolicy of a placed namespace | never deleted one by one: they go with the namespace |
 | Namespace (if `DeleteWhenEmpty`) | the operator's [namespace janitor](#namespace-janitor), once truly empty |
+| An object of the same name that belongs to someone else | never touched: only objects labeled for this workspace are deleted (see [`NameConflict`](../troubleshooting.md#name-conflict)) |
 | Session rows (database) | api-server — immediately on API deletion, by the [session sweeper](#sessions) otherwise |
 | Credentials Secret of a [remote workspace](../guides/remote-workspaces) | api-server, when the remote workspace is deleted |
 
@@ -120,6 +121,19 @@ hack/audit-orphans.sh --clean  # also delete the orphaned objects and the empty 
 Retained volumes are listed for visibility only. `--clean` never
 deletes them, nor an empty managed namespace without a cleanup label,
 which it reports for a human decision.
+
+The script only treats an object as orphaned when it could read the
+cluster properly:
+
+- **A failed listing stops it** (expired token, missing right, API server
+  down) with a non-zero exit code: nothing more is deleted. Fix the access
+  and run it again.
+- **A resource type it cannot list** is reported as `SKIPPED` on stderr.
+  Nothing of that type is deleted, but nothing of it was checked either:
+  look for these lines before calling a cluster clean.
+- **Before each orphaned object it deletes**, it checks again that the
+  workspace is gone. An object whose workspace was created in the meantime
+  is reported as `KEPT`.
 
 One class of leftover exists on upgraded platforms without any bypass:
 the `<workload>-ssh` Secrets of the retired in-cluster `ssh` protocol — see
