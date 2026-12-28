@@ -37,6 +37,28 @@ A user whose group mirror is empty matches only subjects-less policies —
 that's the "everyone gets the default policy" symptom, not a priority
 bug: groups sync from the IdP at every SSO login (or via admin edit).
 
+## Workspace Failed with `NameConflict` {#name-conflict}
+
+An object with a name this workspace needs already exists and is not its
+own: a workload, a Service, a Secret, a ConfigMap or a home PVC. The
+operator neither changes nor deletes it. The `Ready` condition and a
+Warning event name it:
+
+```
+Service waas-alice/dev-box already exists and does not belong to this workspace: it is left untouched; delete this workspace and create it under another name, or remove that object
+```
+
+| The object | What to do |
+|---|---|
+| Workload, Service, Secret or ConfigMap | delete the workspace and create it under another name, or remove the object if nothing uses it |
+| Home PVC without the right owner label | label it for this workspace's owner if the data is theirs ([how](concepts/volumes.md#owner-label)), or use another name |
+| Home PVC of another existing workspace of the same owner | delete that workspace **keeping its volume** first, or use another name |
+| Copy of a registry pull secret | remove that Secret, or give the pull secret another name in the image catalog |
+
+The operator retries every 30 seconds: the workspace recovers on its own
+once the cause is gone. Deleting the workspace leaves the other object in
+place.
+
 ## Template denied: `rdp` on a linux template, or `ssh` anywhere in-cluster {#template-denied-rdp-on-a-linux-template-or-ssh-anywhere-in-cluster}
 
 An in-cluster linux template declares `vnc`, `kasmvnc` or `selkies` — nothing
@@ -217,8 +239,9 @@ upload and 503 entries also apply to
   `fileTransfer`, the template's `vnc` entry must declare `agent` (and
   not `enabled: false`), and the running pod must have the sidecar:
   pause and resume it.
-- **Files on vnc fails behind your own ingress**: route `/p/agent` to
-  `wwt`.
+- **Files (vnc, KasmVNC) or audio (KasmVNC) fails behind your own
+  ingress**: route `/p/agent` to `wwt`, see
+  [Your own ingress or gateway](installation/configuration.md#custom-routing).
 
 - **Upload fails with 413**: the whole upload request (all its files, plus
   a little encoding overhead) is over the template's
@@ -231,13 +254,15 @@ upload and 503 entries also apply to
   this for any failure it has no specific message for, notably a full
   home volume or a multi-file upload that failed midway. Free some space
   in the home volume; files already stored stay in `~/Uploads`.
-- **Files shows 503 or "not available"**: the `waas-agent` is not in
-  the pod yet. On a workspace that was running when the sidecar arrived,
-  it appears at the next scale-up: pause and resume it.
 - **Files and audio are missing from the session menu although the
-  policy grants them**: the template turns the agent off
-  (`agent.enabled: false` on its kasmvnc entry, see
-  [Configuring the agent](concepts/kasmvnc.md#configuring-the-agent)).
+  policy grants them**: the `waas-agent` is not in the running pod. Pause
+  and resume the workspace if it was running when the agent arrived.
+  Otherwise the template turns the agent off (`agent.enabled: false` on its
+  kasmvnc entry, see
+  [Configuring the agent](concepts/kasmvnc.md#configuring-the-agent)) or
+  sets no `VNC_PW`.
+- **Files shows 503**: the agent is in the pod but does not answer. Check
+  the logs of its container.
 - **The microphone toggle fails**: the browser only captures audio on
   HTTPS. A plain-HTTP deployment has no microphone, and a refused
   permission or a missing device reads the same.
@@ -261,6 +286,23 @@ upload and 503 entries also apply to
 - **A large copy or paste does nothing**, or the paste leaves the desktop
   clipboard empty: it is over the policy's
   [size limit](concepts/clipboard.md#size-limits).
+
+## KasmVNC or Selkies does not open with `desktops.host` {#desktops-host}
+
+`vnc` works but KasmVNC and Selkies fail or stay blank, after setting
+[`desktops.host`](installation/configuration.md#desktops-host):
+
+- **The portal tab is older than the change**: reload it.
+- **The certificate does not cover the name**: the browser shows no
+  warning inside the portal. Open `https://<desktops.host>/` in a tab: a
+  certificate warning there is the cause (a 404 is normal).
+- **The name does not resolve**, or not to the portal's ingress or gateway.
+- **Gateway API**: no listener accepts the name. Read the status of the
+  `<release>-desktops` HTTPRoute.
+- **The name is on another domain than the portal**, or on another scheme
+  or port.
+- **Your own proxy rewrites the `Host` header**: `wwt` answers 404 `not
+  served on this hostname`.
 
 ## Remote workspaces: file transfer problems
 
@@ -292,11 +334,15 @@ the last-resort finalizer bypass:
 
 ## Paused workspace didn't come back on schedule
 
-Remember the arbitration rule: a **manual** action wins until the next
-scheduled edge of the **opposite** kind. A manual pause during an
-uptime window stays down until the *next* scheduled start — that's the
-contract, not a missed cron. See
-[Workspace lifecycle](concepts/workspace-lifecycle#when-a-manual-action-meets-the-schedule).
+Remember the arbitration rule: a pause wins until the *next* scheduled
+start, whether it came from the user, a creation paused or the idle
+suspend — that's the contract, not a missed cron. If that start has passed,
+read the `Ready` condition: "scheduled start refused" gives the reason,
+often the running quota. See
+[Workspace lifecycle](concepts/workspace-lifecycle.md#when-a-manual-action-meets-the-schedule).
+
+The opposite, a workspace paused with `kubectl` that starts again at once,
+is explained there too.
 
 ## Where the logs are
 

@@ -24,9 +24,9 @@ other protocol (see
 [Templates and protocols](templates-and-protocols.md#protocols)).
 
 :::danger Administrators: use a non-admin account
-A Selkies desktop shares the portal's web origin, so code running inside
-it can act with your portal session. See
-[the limitation](../accepted-limitations.md#desktop-origin).
+By default a Selkies desktop is not isolated from your portal session. See
+[the limitation](../accepted-limitations.md#desktop-origin) and
+[the hostname that lifts it](../installation/configuration.md#desktops-host).
 :::
 
 ## Security: a Selkies session is a shell with sudo
@@ -264,16 +264,19 @@ pod is the admin's, with these levers:
 
 ## Data plane in short
 
-The browser renders the Selkies client in a same-origin iframe, and wwt
+The browser renders the Selkies client in an iframe, and wwt
 reverse-proxies everything under `/p/selkies/{sessionID}/` to the
 selkies entry's `port` (3000 by default), like the other annex protocols.
+The iframe is served on the portal's hostname, or on
+[`desktops.host`](../installation/configuration.md#desktops-host) when it
+is set.
 
 - The platform injects the generated Basic credentials upstream; neither
   the platform cookie nor the connection token is ever forwarded.
 - The connection token is exchanged for a session-scoped **cookie**
   first, then the client loads without a token in its URL.
 - Selkies' `Set-Cookie`, `Service-Worker-Allowed` and `WWW-Authenticate`
-  headers are dropped on the way back.
+  headers are dropped on the way back, and service workers are refused.
 - **WebSocket only**: Selkies' WebRTC mode needs UDP or a TURN relay to
   the pod, which the platform does not carry.
 - While a WebSocket is open, wwt reports the session every 10 s; it ends

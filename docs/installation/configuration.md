@@ -31,6 +31,103 @@ Prefer Gateway API? Set `httpRoute.enabled: true` with your
 guacd is **never** routed by either — it stays ClusterIP-only, reached
 exclusively through the wwt proxy after JWT validation.
 
+### Your own ingress or gateway {#custom-routing}
+
+If you route to WaaS with objects of your own, send:
+
+| Hostname | Path | Service (port) |
+|---|---|---|
+| portal | `/api`, `/.well-known/jwks.json` | `<release>-api-server` (8080) |
+| portal | `/ws`, `/p/agent` | `<release>-wwt` (8081) |
+| portal, or `desktops.host` when set | `/p/kasmvnc`, `/p/selkies` | `<release>-wwt` (8081) |
+| portal | everything else | `<release>-frontend` (8080) |
+
+- `/p/agent` carries the files of `vnc` and `kasmvnc` sessions and the
+  audio of `kasmvnc` ones. It always stays on the portal's hostname.
+- The `wwt` routes need WebSocket upgrades and long timeouts (the chart's
+  Ingress uses 3600 s); `/p/agent` also needs the
+  [upload body limit](#kasmvnc-uploads).
+- Forward the original `Host` and set `X-Forwarded-Proto`.
+
+## A separate hostname for KasmVNC and Selkies {#desktops-host}
+
+KasmVNC and Selkies desktops serve their own web pages. By default these
+are on the portal's hostname and
+[not isolated from the portal session](../accepted-limitations.md#desktop-origin).
+**Set `desktops.host` if you offer either protocol**, to separate them:
+
+```yaml
+ingress:
+  host: waas.example.com
+desktops:
+  host: desktops.waas.example.com   # empty (default) = the portal's hostname
+```
+
+`vnc`, `rdp` and `ssh` sessions do not use it.
+
+**Choosing the name.** The chart refuses to render when one of the first
+three rules is broken; the last one is yours to check:
+
+- a bare hostname, without scheme, port or path;
+- different from `ingress.host` and every `httpRoute.hostnames` entry, and
+  not covered by a wildcard among them;
+- the portal itself on **exactly one** hostname, not a wildcard. With both
+  `ingress` and `httpRoute` enabled, they must use the same one;
+- on the **same site** as the portal: the same registrable domain
+  (`example.com` here), scheme and port. Otherwise the desktops
+  do not open.
+
+**Setting it up:**
+
+1. **DNS**: point the new name at the same ingress or gateway as the
+   portal. Do it first if your certificates use an HTTP-01 challenge.
+2. **Certificate**:
+   - *Ingress*: the chart adds the name to the Ingress' TLS hosts. With
+     `ingress.tls.issuerRef` set, cert-manager reissues the certificate for
+     both names. If you fill the `<release>-public-tls` Secret yourself, its
+     certificate must cover both.
+   - *Gateway API*: the chart creates a second `HTTPRoute`,
+     `<release>-desktops`, with the same `httpRoute.parentRefs`. The Gateway
+     is yours: a listener must accept the new name, with a certificate for
+     it (below).
+3. **Upgrade** the release with the value, then **reload every open portal
+   tab**: KasmVNC and Selkies desktops no longer open in a tab loaded
+   before. The same applies when you change or remove the value. As on any
+   upgrade that restarts `wwt`, sessions in progress are cut.
+4. **Check**: open a KasmVNC or Selkies desktop. If it stays blank, see
+   [Troubleshooting](../troubleshooting.md#desktops-host).
+
+A Gateway with one listener per name:
+
+```yaml
+spec:
+  listeners:
+    - name: portal
+      hostname: waas.example.com
+      port: 443
+      protocol: HTTPS
+      tls: { certificateRefs: [{ name: waas-tls }] }
+    - name: desktops
+      hostname: desktops.waas.example.com
+      port: 443
+      protocol: HTTPS
+      tls: { certificateRefs: [{ name: waas-desktops-tls }] }
+```
+
+Both routes use the same `parentRefs`: with a `sectionName`, that single
+listener must accept both names. Leave it out to use two listeners as
+above, and set the listeners' `allowedRoutes` if the Gateway lives in
+another namespace.
+
+**What each name serves.** The desktops' hostname serves `/p/kasmvnc` and
+`/p/selkies` and nothing else; the portal's no longer serves these two.
+With [your own routing](#custom-routing), move them, and still set
+`desktops.host` and `ingress.host`: the components read both names from
+there.
+
+What this does not cover is listed in
+[Accepted limitations](../accepted-limitations.md#desktops-host-limits).
+
 ## Authentication (OIDC SSO)
 
 Local accounts work out of the box (bootstrap `admin` +

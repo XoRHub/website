@@ -1,27 +1,43 @@
 ---
 sidebar_position: 10
 title: Accepted limitations
-description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin, and the delegated rights the portal does not surface.
+description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin by default, what remains once they have their own hostname, and the delegated rights the portal does not surface.
 ---
 
 # Accepted limitations
 
-## KasmVNC and Selkies share the portal's web origin {#desktop-origin}
+## KasmVNC and Selkies share the portal's web origin by default {#desktop-origin}
 
 [KasmVNC](concepts/kasmvnc.md) and [Selkies](concepts/selkies.md) desktops
-serve their own web pages, on the **same web origin as the portal**. Code
-running inside such a desktop can therefore act with the portal session
-of the signed-in person viewing it — **with an administrator's rights if
-that person is an administrator**.
+serve their own web pages. By default these come from the **same web
+origin as the portal**, so they are **not isolated from the portal
+session** of the person viewing them.
+
+**To isolate them, give them a hostname of their own**: set the chart's
+[`desktops.host`](installation/configuration.md#desktops-host). It is off
+by default because it needs a second DNS name and a certificate for it.
+
+Without it:
 
 - **Administrators: open these desktops from a non-admin account.**
-- Treat untrusted content inside these desktops (files, web pages,
-  applications, images you do not control) as able to reach the account
-  you are viewing them with.
+- Only offer images you trust, and do not open untrusted content in these
+  desktops.
 
-The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned: the portal
-draws those sessions itself and loads no page from the desktop. Serving
-these desktops from a separate origin is being studied.
+The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned.
+
+### What remains with a separate hostname {#desktops-host-limits}
+
+- **All KasmVNC and Selkies desktops share that one hostname.** They are
+  separated from the portal, not from each other: do not open a desktop you
+  do not trust next to a sensitive one in the same browser.
+- **The isolation from the portal is not total.** If a sign-in page shows
+  up unexpectedly, check the address bar before you type a password. If the
+  portal answers `more than one session cookie`, or shows an account that
+  is not yours, delete the cookies of the portal's domain and sign in
+  again.
+
+To limit both, restrict
+[which images users can run](concepts/governance.md) to those you trust.
 
 ## Rights without a portal UI
 

@@ -50,7 +50,8 @@ Both are plain Kubernetes containers, passed to the pod as written
 The admission webhook (and the REST API, as `400`s) refuses:
 
 - a name that is not a DNS label, is used twice across both lists, or is
-  reserved (`desktop`, `waas-agent`); a container without an image;
+  reserved (`desktop`, `waas-agent`, and its former name
+  `kasmvnc-sidecar`); a container without an image;
 - a `volumeMounts` or `volumeDevices` entry naming a volume that is
   neither in `workload.volumes` nor `home` (the workspace's home
   volume); the same `mountPath` twice in one container;

@@ -94,6 +94,28 @@ tooling (VolumeSnapshot, or a backup/restore round-trip with Longhorn,
 Velero or equivalent).
 :::
 
+### Which existing claim a workspace reuses {#owner-label}
+
+A workspace whose home PVC name already exists reuses that claim, with
+its data, only when **both** hold:
+
+- its `waas.xorhub.io/owner` label is the workspace's `spec.owner`. A
+  claim **without** that label is refused too: the operator sets it on
+  every home volume it creates;
+- it is not the current home of another existing workspace.
+
+Otherwise the workspace goes `Failed` with the reason
+[`NameConflict`](../troubleshooting.md#name-conflict) and the claim is left
+as it is. To hand over a claim you created or restored yourself, label it
+with the owner's id; the workspace recovers on its own:
+
+```sh
+kubectl -n <target-namespace> label pvc <workload>-home waas.xorhub.io/owner=<spec.owner>
+```
+
+Whoever that owner is gets the data on the volume: check whose it is
+first.
+
 ## The template's home volume
 
 One block of the template, `spec.homeVolume`, sets where the pod mounts
@@ -324,11 +346,18 @@ What to expect from an ephemeral home:
 Retained volumes count against the policy's aggregate **storage** quota
 exactly as attached ones do (never against `maxWorkspaces` or compute).
 The portal home page shows `used / limit` with a "of which X retained"
-breakdown. A volume adopted at creation counts at its **actual** size,
-not the template's size. A workspace's own volume counts at the
-template's size, the size it is expanded to: while an expansion is
-refused, the volume is smaller than what is counted, never larger. An
-[ephemeral home](#ephemeral-home) counts nothing.
+breakdown. The admission check, the operator and the portal count a home
+volume the same way, from the size its PVC requests:
+
+| Home volume | Counted at |
+|---|---|
+| attached with `spec.homeVolumeName` | its **own** size, larger or smaller than the template's: it is never resized |
+| the workspace's own `<workload>-home` | the **larger** of its size and the template's, since it is [expanded](#expanding-existing-volumes) to the template's |
+| retained, not attached | its own size |
+| [ephemeral home](#ephemeral-home) | nothing |
+
+A retained volume that a workspace reuses is counted once, with that
+workspace.
 
 ## REST API
 
