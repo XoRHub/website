@@ -52,10 +52,9 @@ If you route to WaaS with objects of your own, send:
 ## A separate hostname for KasmVNC and Selkies {#desktops-host}
 
 KasmVNC and Selkies desktops serve their own web pages. By default these
-are on the portal's hostname, which lets a desktop
-[act with the portal session](../accepted-limitations.md#desktop-origin) of
-whoever opens it. **Set `desktops.host` if you offer either protocol**, and
-the browser keeps them apart:
+are on the portal's hostname and
+[not isolated from the portal session](../accepted-limitations.md#desktop-origin).
+**Set `desktops.host` if you offer either protocol**, to separate them:
 
 ```yaml
 ingress:
@@ -75,8 +74,8 @@ three rules is broken; the last one is yours to check:
 - the portal itself on **exactly one** hostname, not a wildcard. With both
   `ingress` and `httpRoute` enabled, they must use the same one;
 - on the **same site** as the portal: the same registrable domain
-  (`example.com` here), scheme and port. On another domain the browser
-  withholds the session cookie and the desktops do not open.
+  (`example.com` here), scheme and port. Otherwise the desktops
+  do not open.
 
 **Setting it up:**
 

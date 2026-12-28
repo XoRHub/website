@@ -94,9 +94,9 @@ tooling (VolumeSnapshot, or a backup/restore round-trip with Longhorn,
 Velero or equivalent).
 :::
 
-### Which existing claim a workspace takes over {#owner-label}
+### Which existing claim a workspace reuses {#owner-label}
 
-A workspace whose home PVC name already exists takes that claim over, with
+A workspace whose home PVC name already exists reuses that claim, with
 its data, only when **both** hold:
 
 - its `waas.xorhub.io/owner` label is the workspace's `spec.owner`. A
@@ -356,7 +356,7 @@ volume the same way, from the size its PVC requests:
 | retained, not attached | its own size |
 | [ephemeral home](#ephemeral-home) | nothing |
 
-A retained volume that a workspace takes over is counted once, with that
+A retained volume that a workspace reuses is counted once, with that
 workspace.
 
 ## REST API

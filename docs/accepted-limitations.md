@@ -10,42 +10,34 @@ description: What is accepted as it is — KasmVNC and Selkies desktops sharing 
 
 [KasmVNC](concepts/kasmvnc.md) and [Selkies](concepts/selkies.md) desktops
 serve their own web pages. By default these come from the **same web
-origin as the portal**. Code
-running inside such a desktop can therefore act with the portal session
-of the signed-in person viewing it — **with an administrator's rights if
-that person is an administrator**.
+origin as the portal**, so they are **not isolated from the portal
+session** of the person viewing them.
 
-**The fix is a hostname of their own**: set the chart's
-[`desktops.host`](installation/configuration.md#desktops-host). The
-browser then keeps these pages away from the portal and its API. It is off
+**To isolate them, give them a hostname of their own**: set the chart's
+[`desktops.host`](installation/configuration.md#desktops-host). It is off
 by default because it needs a second DNS name and a certificate for it.
 
 Without it:
 
 - **Administrators: open these desktops from a non-admin account.**
-- Treat untrusted content inside these desktops (files, web pages,
-  applications, images you do not control) as able to reach the account
-  you are viewing them with.
+- Only offer images you trust, and do not open untrusted content in these
+  desktops.
 
-The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned: the portal
-draws those sessions itself and loads no page from the desktop.
+The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned.
 
 ### What remains with a separate hostname {#desktops-host-limits}
 
 - **All KasmVNC and Selkies desktops share that one hostname.** They are
   separated from the portal, not from each other: do not open a desktop you
   do not trust next to a sensitive one in the same browser.
-- **A desktop's page can still send the browser tab to another site**
-  after you click inside it. If a sign-in page shows up unexpectedly, check
-  the address bar before you type a password.
-- **A desktop's page can still disturb the portal's sign-in** in the same
-  browser, because both names share a parent domain. If the portal answers
-  `more than one session cookie`, delete the cookies of that domain and
-  sign in again; if you find yourself in an account that is not yours, do
-  the same. A later release is planned to close this.
+- **The isolation from the portal is not total.** If a sign-in page shows
+  up unexpectedly, check the address bar before you type a password. If the
+  portal answers `more than one session cookie`, or shows an account that
+  is not yours, delete the cookies of the portal's domain and sign in
+  again.
 
-Limiting [which images users can run](concepts/governance.md) is what
-bounds these three.
+To limit both, restrict
+[which images users can run](concepts/governance.md) to those you trust.
 
 ## Rights without a portal UI
 

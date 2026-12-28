@@ -130,21 +130,21 @@ breaking change:
 ### A hostname for KasmVNC and Selkies desktops {#desktops-host}
 
 The optional `desktops.host` serves these desktops on a hostname of their
-own, away from the portal's session. Nothing changes until you set it. If
+own, separate from the portal's. Nothing changes until you set it. If
 you offer either protocol, we recommend it: see
 [A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
 
 ### Workspaces only touch their own objects {#name-conflict}
 
-The operator updates, deletes or takes over an object only
-when its labels say it belongs to the workspace. Otherwise the workspace
+The operator only uses an object whose labels say it belongs to the
+workspace. Otherwise the workspace
 goes `Failed` with the reason
 [`NameConflict`](../troubleshooting.md#name-conflict).
 
 Objects the operator created already carry these labels. Check the ones
 that did not come from it, such as a **home PVC you created or restored by
-hand**: without the `waas.xorhub.io/owner` label it used to be accepted,
-and it is now refused. List them before upgrading:
+hand**: without the `waas.xorhub.io/owner` label it is now refused. List
+them before upgrading:
 
 ```sh
 kubectl get pvc -A -l '!waas.xorhub.io/owner'
@@ -176,8 +176,8 @@ Label those that are workspace homes, as described in
 - **Breaking: `POST /api/v1/workspaces` refuses another user's `ownerId`**
   with a 400, for administrators too. Scripts that created workspaces for
   others must change: each user creates their own.
-- **A user who is no longer an admin** can no longer change the overrides
-  of their workspaces with admin rights, see
+- **Override changes follow the rights a user holds today**, including on
+  workspaces they created as an admin, see
   [Override restriction](../concepts/governance.md#override-restriction).
 - **Request bodies over 1 MiB are refused** with a 413, see
   [Scripts and CI](../concepts/governance.md#scripts-and-ci).

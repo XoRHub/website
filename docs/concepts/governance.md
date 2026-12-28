@@ -455,15 +455,12 @@ What that means day to day:
   first element of the `X-Forwarded-Proto` header (case-insensitive),
   since the ingress terminates TLS. Make sure your ingress sets it.
 - **A cookie-authenticated request from another origin is refused**
-  (`401 cross-site request rejected`, without signing you out): when
-  the browser sends `Sec-Fetch-Site`, it must be `same-origin`. Browsers
-  do not send it over plain HTTP: the `Origin` header, when present, must
-  then name the host the request was sent to, so a proxy in front of the
-  portal must forward the original `Host`. Sign-in is guarded the same way
-  and answers `403`.
-- **A request carrying two session cookies is refused** (`401 more than
-  one session cookie`): delete the cookies of the portal's domain in the
-  browser, then sign in again.
+  (`401 cross-site request rejected`, without signing you out). Sign-in is
+  guarded the same way and answers `403`. A proxy in front of the portal
+  must forward the original `Host`, or legitimate requests can be refused
+  too.
+- **If the portal answers `401 more than one session cookie`**, delete the
+  cookies of its domain in the browser, then sign in again.
 
 ### Changes take effect on the next request, not in 8 hours
 

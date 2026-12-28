@@ -24,8 +24,7 @@ other protocol (see
 [Templates and protocols](templates-and-protocols.md#protocols)).
 
 :::danger Administrators: use a non-admin account
-By default a Selkies desktop shares the portal's web origin, so code
-running inside it can act with your portal session. See
+By default a Selkies desktop is not isolated from your portal session. See
 [the limitation](../accepted-limitations.md#desktop-origin) and
 [the hostname that lifts it](../installation/configuration.md#desktops-host).
 :::
