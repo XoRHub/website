@@ -166,6 +166,9 @@ snapshot a claim may bind or clone is the cluster's to control (RBAC on
 templates, storage classes, admission policies). A template that pins
 `volumeName` can only ever provision one workspace.
 
+`mountPath` must be an absolute path of at least 3 characters, without a
+trailing slash.
+
 Changing `mountPath` only affects pods rolled out afterwards.
 
 ### Expanding existing volumes

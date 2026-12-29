@@ -139,6 +139,10 @@ DNS domain is auto-discovered from the api-server pod's
 `apiServer.clusterDomain` only if that discovery is wrong for your
 cluster.
 
+A host name whose last label is numeric (or starts with `0x`) is refused
+too: write an IPv4 address as four decimal numbers without leading zeros
+(`192.168.1.10`, not `192.168.001.010` or `192.168.266`).
+
 The check runs at create, update **and** connect, so entries registered
 before the guard existed are covered too. Two deliberate
 non-restrictions:

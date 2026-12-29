@@ -776,7 +776,8 @@ listing, upload and size-cap behavior is the same as
 ## Portal comfort features
 
 Shipped alongside templates and worth knowing about: **split view**
-(1–3 desktops side by side with draggable dividers), **folders** to
+(1–3 desktops side by side; drag the dividers, or focus one and use the
+arrow keys), **folders** to
 group workspaces, per-user **connection-parameter preferences**
 (see [REST API](#rest-api)), and light/dark **theme**.
 
