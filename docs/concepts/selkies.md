@@ -23,10 +23,12 @@ and **exclusive** on a template — a template declaring it may declare no
 other protocol (see
 [Templates and protocols](templates-and-protocols.md#protocols)).
 
-:::danger Administrators: use a non-admin account
-By default a Selkies desktop is not isolated from your portal session. See
-[the limitation](../accepted-limitations.md#desktop-origin) and
-[the hostname that lifts it](../installation/configuration.md#desktops-host).
+:::danger A hostname of their own, or an accepted risk
+Selkies sessions need
+[a hostname of their own](../installation/configuration.md#desktops-host)
+for the desktops, or an explicit opt-in to the portal's. With the opt-in, a
+desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin):
+administrators, open it from a non-admin account.
 :::
 
 ## Security: a Selkies session is a shell with sudo
@@ -90,6 +92,10 @@ HTTPS."
    webhook refuses them on this protocol. No `runAsNonRoot` security
    context either (see above): it is not refused at admission, the
    container fails at runtime.
+3. **Open the data plane.** Set
+   [`desktops.host`](../installation/configuration.md#desktops-host)
+   (recommended), or accept the portal's shared origin with
+   `desktops.allowSharedOrigin: true`.
 
 ### What the operator adds
 
@@ -267,9 +273,9 @@ pod is the admin's, with these levers:
 The browser renders the Selkies client in an iframe, and wwt
 reverse-proxies everything under `/p/selkies/{sessionID}/` to the
 selkies entry's `port` (3000 by default), like the other annex protocols.
-The iframe is served on the portal's hostname, or on
-[`desktops.host`](../installation/configuration.md#desktops-host) when it
-is set.
+The iframe is served on
+[`desktops.host`](../installation/configuration.md#desktops-host), or on the
+portal's hostname with `desktops.allowSharedOrigin`.
 
 - The platform injects the generated Basic credentials upstream; neither
   the platform cookie nor the connection token is ever forwarded.

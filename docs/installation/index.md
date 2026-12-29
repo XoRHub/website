@@ -137,10 +137,18 @@ other sessions, start applying there after the upgrade. A template's
 
 ### A hostname for KasmVNC and Selkies desktops {#desktops-host}
 
-The optional `desktops.host` serves these desktops on a hostname of their
-own, separate from the portal's. Nothing changes until you set it. If
-you offer either protocol, we recommend it: see
-[A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
+This is a **breaking change** if you serve KasmVNC or Selkies on a single
+hostname: their sessions are refused unless you set one of these in the
+values of the upgrade (the DNS record for `desktops.host` can be prepared
+beforehand):
+
+- `desktops.host` (recommended): serves these desktops on a hostname of
+  their own, isolated from the portal's;
+- `desktops.allowSharedOrigin: true`: keeps one hostname, and you accept
+  the risk.
+
+See [A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
+`vnc`, `rdp` and `ssh` are not affected.
 
 ### Session cookies are renamed over HTTPS {#session-cookie}
 
@@ -379,6 +387,8 @@ see [Volumes](../concepts/volumes.md) for the retention model.
   removed at any time) exists too but is off by default, as does the
   experimental `catalogs.linuxserver` (linuxserver.io Selkies desktops,
   see [Configuration](configuration.md#bootstrap-policies-and-catalogs)).
+  KasmVNC and Selkies sessions also need
+  [`desktops.host` or the shared-origin opt-in](configuration.md#desktops-host).
 
 Continue with [Configuration](configuration.md) for the values worth
 reviewing before a real deployment, and

@@ -291,6 +291,17 @@ upload and 503 entries also apply to
   clipboard empty: it is over the policy's
   [size limit](concepts/clipboard.md#size-limits).
 
+## `desktops are not enabled on this platform` {#desktops-host-required}
+
+Opening a KasmVNC or Selkies desktop answers `409`:
+
+```text
+kasmvnc desktops are not enabled on this platform: an administrator must give them a hostname of their own (Helm value desktops.host), or accept that they share the portal's origin (desktops.allowSharedOrigin)
+```
+
+(`selkies desktops …` for Selkies.) Neither setting is set: choose one, see
+[A separate hostname for KasmVNC and Selkies](installation/configuration.md#desktops-host).
+
 ## KasmVNC or Selkies does not open with `desktops.host` {#desktops-host}
 
 `vnc` works but KasmVNC and Selkies fail or stay blank, after setting

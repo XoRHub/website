@@ -150,6 +150,10 @@ that `WorkspaceImage` (`linuxserver` for the chart bootstrap). Details:
 [linuxserver.io catalog](../images/index.md#linuxserver-registry-api).
 :::
 
+Sessions from either catalog, `catalogs.kasm` or `catalogs.linuxserver`,
+also need
+[`desktops.host` or the shared-origin opt-in](../installation/configuration.md#desktops-host).
+
 ## Handing over to GitOps
 
 The bootstrap objects exist so day one works without a Git repo. The
