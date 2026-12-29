@@ -788,7 +788,10 @@ Two more worth knowing, both on the Linux protocols' desktop session:
   for instance `Meta_L` → `Alt_L`), at most 64 rules, edited in the
   profile page and in the session menu. It applies to the guacd
   sessions (`vnc`, and `ssh`/`rdp` on remote workspaces) and to KasmVNC
-  desktops, not to Selkies. An edit applies on the next keystroke, no
+  desktops, not to Selkies. To choose a key, pick a named key in the
+  list, type its character in the box next to the list, or click ⌨ and
+  press the key itself. Then click **Add rule**: a rule exists only once
+  added. An edit applies on the next keystroke, no
   reconnect. A rule on the Windows key (`Meta_L`/`Meta_R`) works on
   both. It only fires when the key actually reaches the page:
   OS-reserved shortcuts such as Alt+Tab never do without the Keyboard

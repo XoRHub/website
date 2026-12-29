@@ -84,6 +84,9 @@ accept bodies of the template's size, see
 ### Audio
 
 - **Playback** streams the workspace's sound to the browser.
+- **Bell.** *Workspace sound* also governs the desktop's bell (a
+  terminal's beep): it is silent while the switch is off, and in a
+  session that has no right to sound.
 - **Microphone** sends the browser's microphone into the workspace, one
   writer at a time. The browser only allows capture on a secure context,
   so the microphone needs **HTTPS**; a plain-HTTP deployment (a local

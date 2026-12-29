@@ -142,6 +142,9 @@ independently of browser permissions.
 - **KasmVNC**: no proxy filter. The KasmVNC client's seamless clipboard
   works inside the session, bounded by the container DLP; the manual
   exchange goes through the client, gated by the session menu as above.
+  In Firefox and Safari the desktop does not take your local clipboard
+  by itself, whether or not the template shows the KasmVNC bar: send
+  the text with the session menu's manual exchange.
 - **Selkies**: no proxy filter either. The operator bakes the **owner's**
   grant into `SELKIES_ENABLE_CLIPBOARD` at reconcile (`true`, `in`,
   `out` or `false`) and Selkies enforces it server-side. See
