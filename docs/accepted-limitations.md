@@ -1,23 +1,25 @@
 ---
 sidebar_position: 10
 title: Accepted limitations
-description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin by default, what remains once they have their own hostname, and the delegated rights the portal does not surface.
+description: What is accepted as it is — KasmVNC and Selkies desktops sharing the portal's web origin when you accept it, what remains once they have their own hostname, and the delegated rights the portal does not surface.
 ---
 
 # Accepted limitations
 
-## KasmVNC and Selkies share the portal's web origin by default {#desktop-origin}
+## KasmVNC and Selkies on the portal's web origin {#desktop-origin}
 
 [KasmVNC](concepts/kasmvnc.md) and [Selkies](concepts/selkies.md) desktops
-serve their own web pages. By default these come from the **same web
-origin as the portal**, so they are **not isolated from the portal
-session** of the person viewing them.
+serve their own web pages. To offer them, give these pages a hostname of
+their own, or accept that they share the portal's origin; with neither
+(the default), [their sessions are refused](troubleshooting.md#desktops-host-required).
 
 **To isolate them, give them a hostname of their own**: set the chart's
-[`desktops.host`](installation/configuration.md#desktops-host). It is off
-by default because it needs a second DNS name and a certificate for it.
+[`desktops.host`](installation/configuration.md#desktops-host). It needs a
+second DNS name and a certificate for it.
 
-Without it:
+**Or accept the risk** with `desktops.allowSharedOrigin: true`: the pages
+come from the **same web origin as the portal**, so they are **not
+isolated from the portal session** of the person viewing them. Then:
 
 - **Administrators: open these desktops from a non-admin account.**
 - Only offer images you trust, and do not open untrusted content in these

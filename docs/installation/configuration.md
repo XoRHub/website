@@ -53,19 +53,38 @@ If you route to WaaS with objects of your own, send:
 
 ## A separate hostname for KasmVNC and Selkies {#desktops-host}
 
-KasmVNC and Selkies desktops serve their own web pages. By default these
-are on the portal's hostname and
-[not isolated from the portal session](../accepted-limitations.md#desktop-origin).
-**Set `desktops.host` if you offer either protocol**, to separate them:
+KasmVNC and Selkies desktops serve their own web pages. Their sessions
+open only with one of these two settings; by default neither is set and
+they are [refused](../troubleshooting.md#desktops-host-required):
+
+| Setting | KasmVNC and Selkies sessions |
+|---|---|
+| `desktops.host` set (recommended) | open, isolated from the portal |
+| no `desktops.host`, `desktops.allowSharedOrigin: true` | open on the portal's hostname, [not isolated from the portal session](../accepted-limitations.md#desktop-origin): you accept the risk |
+| neither (default) | refused (`409`) |
+
+To isolate them:
 
 ```yaml
 ingress:
   host: waas.example.com
 desktops:
-  host: desktops.waas.example.com   # empty (default) = the portal's hostname
+  host: desktops.waas.example.com   # empty by default
 ```
 
-`vnc`, `rdp` and `ssh` sessions do not use it.
+To keep a single hostname instead:
+
+```yaml
+desktops:
+  allowSharedOrigin: true   # no effect once host is set
+```
+
+A page served by a desktop then runs with the portal's origin and can act
+as the signed-in user: only offer images you trust, and do not administer
+WaaS from an account that opens these desktops. After withdrawing this
+opt-in, restart `wwt` to cut the sessions already running.
+
+`vnc`, `rdp` and `ssh` sessions use neither setting.
 
 **Choosing the name.** The chart refuses to render when one of the first
 three rules is broken; the last one is yours to check:

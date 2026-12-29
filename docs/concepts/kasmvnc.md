@@ -28,9 +28,10 @@ which is the user wwt injects (the image must already know it). Upgrading from 0
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
 :::danger Administrators: use a non-admin account
-By default a KasmVNC desktop is not isolated from your portal session. See
-[the limitation](../accepted-limitations.md#desktop-origin) and
-[the hostname that lifts it](../installation/configuration.md#desktops-host).
+KasmVNC sessions need
+[a hostname of their own](../installation/configuration.md#desktops-host)
+for the desktops, or an explicit opt-in to the portal's. With the opt-in, a
+desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin).
 :::
 
 ## What users get
