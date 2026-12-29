@@ -101,7 +101,9 @@ apply the same convention here, and make usernames differ by more than
 case, accents or separators. The most common way to hit this is a
 **local account created before SSO was wired**, then re-created by the
 IdP under a different separator: delete the stale local account rather
-than renaming the person in the directory.
+than renaming the person in the directory. To keep the local account
+instead, [link it](../installation/configuration.md#link-local-accounts)
+before that first SSO login.
 
 :::note This rule holds whatever your pattern is
 
@@ -460,6 +462,10 @@ creation**:
   deletes the namespace once no WaaS-managed object remains in it — a
   [retained home volume](volumes) keeps it alive, and the volume's
   later deletion re-triggers the janitor.
+
+One exception to both: when an **account is deleted**, its empty personal
+namespaces are removed (see
+[Deleting a user](../admin/daily-operations.md#people-care)).
 
 With the per-user default, `Retain` means one `waas-<user>` namespace
 per user survives the deletion of their last workspace — coherent with
