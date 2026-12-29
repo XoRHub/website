@@ -175,6 +175,12 @@ pins `postgres.sslMode: disable`: the bundled StatefulSet serves no TLS,
 so that is a description of reality rather than a downgrade. Raise it
 only after wiring certificates into that instance yourself.
 
+`postgres.networkPolicy.enabled: true` lets only the api-server reach the
+bundled PostgreSQL (it needs a CNI that enforces NetworkPolicy). It is off
+by default. Before turning it on, add a NetworkPolicy of your own for every
+other client, such as backup jobs, dashboards or admin tools: they are cut
+off otherwise.
+
 ### PostgreSQL major upgrades
 
 :::warning

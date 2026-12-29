@@ -30,7 +30,8 @@ What every authenticated user gets:
 - **Workspace detail**: Events panel (the CR's Kubernetes events
   aggregated with its children's), connection settings (protocol and
   the delegated guacd parameters, re-validated server-side at every
-  connect).
+  connect). The dialog asks before dropping changes left unapplied in its
+  other sections.
 - **Volumes tab**: their retained home volumes — provenance, size,
   delete (with confirmation; retained volumes count against their
   storage quota).
@@ -49,7 +50,8 @@ Everything above, plus:
   connection — metadata only, never credentials).
 - **Users page**: create/edit users, group chips (known groups =
   policy subjects ∪ existing users' groups, plus free entry), role
-  management, and the **effective-policy debugger** — it replays the
+  management (beyond 200 users the list shows the first ones and says how
+  many of the total are shown), and the **effective-policy debugger** — it replays the
   exact resolution the webhook performs: every candidate policy, its
   match outcome, the winner, tie warnings. Your first stop for any
   "why can't this user…" question.
