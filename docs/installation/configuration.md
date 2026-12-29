@@ -201,6 +201,8 @@ After linking:
 - The account keeps its local username.
 - Its local password keeps working, unless `disableLocalLogin` is set.
   An account created by SSO has no password.
+- The person can change that password on their **Profile** page, unless
+  local login is disabled.
 - Groups come from the IdP. So does the role when `adminGroups` is set:
   **a local admin who is not in one of those groups becomes a user.**
 - **Do not give the claim to the bootstrap admin.** Keep that account

@@ -105,6 +105,9 @@ Every connection field also has a `*SecretRef` variant
 (`issuerURLSecretRef`, `clientIDSecretRef`, `redirectURLSecretRef`) if
 you sync the whole OIDC config in through one ExternalSecret.
 
+People who already have a local account can keep it: see
+[Adding SSO when local accounts already exist](configuration.md#link-local-accounts).
+
 ## 5. Verify
 
 1. Log in through the button with a test user.

@@ -78,6 +78,7 @@ drifted and get it at their **next scale-up**, not immediately; until
 then the Files section reports that file transfer is not available yet.
 The same happens on every later upgrade, since the sidecar's image tag
 follows the platform release.
+In 0.9.0 this sidecar is [renamed `waas-agent`](#waas-agent).
 The sidecar is a new image, `<image.registry>/kasmvnc-sidecar:<tag>`, with
 the same tag as the other components: if you mirror images (for an
 air-gapped install, for example), mirror it too.
@@ -291,6 +292,56 @@ refuses `istio-injection` and `gatekeeper.sh` keys (such as
 
 If your templates rely on one of these keys, remove its entry from the
 list in the same upgrade.
+
+### Image catalogs move to new sources {#catalog-sources}
+
+- **The default XorHub catalog is now fetched from `xorhub.github.io`.**
+  Allow that host in your egress rules or proxy. Otherwise the sync fails
+  after the upgrade: the old entries stay, and only the catalog's last sync
+  error says so. See
+  [The WaaS images registry](../images/index.md#waas-images-registry).
+- **With `catalogs.kasm.enabled` and no `catalogURL`, the Kasm catalog now
+  comes from `registry.kasmweb.com`.** Images are referenced at a rolling
+  tag, and the entries carry no recommended settings. To keep the previous
+  file, set `catalogs.kasm.catalogURL` to
+  `https://raw.githubusercontent.com/XoRHub/waas-workspace-images/main/catalogs/0.8/catalog-kasmweb.yaml`.
+  See [Kasm catalog from the registry API](../images/index.md#kasm-registry-api).
+
+### Template labels and annotations replace hand edits {#template-metadata}
+
+Labels and annotations a template declares for the
+[namespace](../concepts/placement.md#namespace-metadata) and for the
+[Deployment or StatefulSet](../concepts/placement.md#workload-metadata) are
+now kept up to date on existing objects:
+
+- **Your hand edits on those keys are overwritten** after the upgrade.
+- In a namespace shared by several workspaces, the template of the oldest
+  one decides the namespace labels and annotations.
+- Keys you removed from a template before upgrading stay on the objects.
+  Remove them by hand.
+
+### Deleting a user {#user-deletion}
+
+- Deleting a user is **refused while they own workspaces or retained
+  volumes**. Remove those first, or deactivate the account instead.
+- Otherwise the deletion **also removes their empty personal namespaces**,
+  even those set to be kept (`Retain`). Custom resources are not checked: a
+  namespace holding only those is removed with them. See
+  [People care](../admin/daily-operations.md#people-care).
+
+### Connecting and API errors {#connect-errors}
+
+- A desktop opened with a saved protocol or connection parameter that is no
+  longer allowed now **opens with a warning** instead of being refused.
+- An object the cluster rejects as invalid now answers **400** with the
+  reason, instead of 500. Check scripts that retry on 500.
+
+### No more quality menu in KasmVNC sessions {#kasmvnc-quality-menu}
+
+The quality menu inside KasmVNC sessions is gone. Set the image quality in
+the [template](../concepts/templates-and-protocols.md#kasmvnc-configuration),
+or let users choose it in their
+[settings](../concepts/templates-and-protocols.md#kasmvnc-user-settings).
 
 ## Uninstall
 

@@ -76,8 +76,8 @@ spec:
       port: 5901
       default: true
   resources:
-    requests: { cpu: 500m, memory: 1Gi }
-    limits: { cpu: "2", memory: 4Gi }
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "1", memory: 1Gi } # the default policy's caps
 ```
 
 ```sh
