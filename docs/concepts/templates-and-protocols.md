@@ -202,6 +202,9 @@ caveat. A Selkies session is a shell with sudo: read its security notes
 before granting such a template.
 :::
 
+The admin template editor flags both protocols **Experimental**: they may
+change without a migration path.
+
 - `protocols` is **required** with at least one entry: nothing is
   synthesized, and there is no template-level `port` (each entry carries
   its own).
