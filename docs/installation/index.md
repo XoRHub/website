@@ -173,7 +173,10 @@ now create workspaces there. Existing workspaces keep working.
 - **Home volumes count at their real size** in every
   [storage quota](../concepts/volumes.md#quotas) check and in the portal. A
   user with a re-attached volume larger than its template's size may see
-  their usage go up, and be refused a new workspace.
+  their usage go up, and be refused a new workspace, a resume, a scheduled
+  start or a settings change, when the total exceeds `aggregate.storage` or
+  one volume exceeds `perWorkspace.home`. Running desktops are not stopped.
+  Before upgrading, check users with re-attached volumes.
 
 ### API and administrator rights {#api-rights}
 

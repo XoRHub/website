@@ -81,7 +81,8 @@ spec:
 ```
 
 The webhook checks: same owner, volume actually retained, same target
-namespace. The operator then re-labels the volume as live.
+namespace. The operator then re-labels the volume as live. A retained volume
+that another workspace already names is refused.
 
 :::caution After a placement-pattern change
 "Same target namespace" is a hard constraint — a PVC is only attachable
@@ -204,7 +205,10 @@ Nothing else in the claim is touched, and a volume is never shrunk.
 - **Fleet cost.** Growing a template's size grows every one of its
   workspaces' volumes, with no quota re-check: an owner pushed past
   their aggregate storage cap really holds that storage, and is refused
-  new workspaces.
+  new workspaces, resumes and settings changes.
+- **Smaller template size.** A volume larger than its template's size keeps
+  its own. The admin Fleet view flags it, and saving the template warns
+  without blocking.
 
 ### REST API and portal
 
@@ -360,7 +364,11 @@ volume the same way, from the size its PVC requests:
 | [ephemeral home](#ephemeral-home) | nothing |
 
 A retained volume that a workspace reuses is counted once, with that
-workspace.
+workspace. The volume kept from a workspace still being deleted counts too.
+
+An owner over the storage cap can still pause or delete, but cannot create,
+resume or change a workspace. Delete retained volumes, or delete a workspace
+together with its volume, or ask an administrator to raise the cap.
 
 ## REST API
 

@@ -88,6 +88,8 @@ accept bodies of the template's size, see
   writer at a time. The browser only allows capture on a secure context,
   so the microphone needs **HTTPS**; a plain-HTTP deployment (a local
   dev setup, for instance) has none.
+- **Reconnecting** keeps both on, except that the microphone stays off after
+  an unplanned disconnection. Reloading or leaving the page turns both off.
 
 Neither is a feature of the KasmVNC images themselves: the sidecar
 below provides both.

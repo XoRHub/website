@@ -115,7 +115,7 @@ With no schedule, `spec.paused` is the only signal — pure manual
 pause/resume.
 
 **The scheduled start of a paused workspace** goes through the same checks
-as a resume. If it is refused (running quota reached, image disabled), the
+as a resume. If it is refused (running or storage quota exceeded, image disabled), the
 workspace stays `Paused`, its `Ready` condition reads "scheduled start
 refused, the workspace stays paused: …" with the reason, and the start is
 retried every 30 seconds. Once it has started, `spec.paused` is still
