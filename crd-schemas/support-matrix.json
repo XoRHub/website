@@ -83,19 +83,19 @@
         },
         {
           "name": "fileTransfer",
-          "state": "unavailable",
-          "handler": "",
-          "reason": "guacd file transfer (enable-sftp on vnc, rdp and ssh; enable-drive on rdp only) is platform-blocked: no guacd route reads the fileTransfer grant yet",
-          "enforcement": "param",
-          "note": ""
+          "state": "enforced-by-policy",
+          "handler": "waas",
+          "reason": "",
+          "enforcement": "gateway",
+          "note": "in-cluster linux workspaces whose template declares the waas-agent (protocols[].agent); remote workspaces whose vnc endpoint enables Files (SFTP) and stores SSH credentials for it, over guacd's SFTP; unavailable elsewhere"
         },
         {
           "name": "audio",
-          "state": "supported",
+          "state": "enforced-by-policy",
           "handler": "native",
           "reason": "",
-          "enforcement": "none",
-          "note": "the WorkspacePolicy's audio decision is not applied to this protocol; playback only, no microphone; off unless enable-audio is set and, in-cluster, the template's exposeAudioPort opens the image's PulseAudio port"
+          "enforcement": "gateway",
+          "note": "playback only, no microphone; off unless enable-audio is set and, in-cluster, the template's exposeAudioPort opens the image's PulseAudio port"
         },
         {
           "name": "keyRemap",
@@ -139,11 +139,11 @@
         },
         {
           "name": "uploadLimit",
-          "state": "unavailable",
-          "handler": "",
-          "reason": "no guacd route reads the fileTransfer grant: a policy upload size limit is not applied to this protocol",
-          "enforcement": "none",
-          "note": ""
+          "state": "enforced-by-policy",
+          "handler": "waas",
+          "reason": "",
+          "enforcement": "gateway",
+          "note": "in-cluster linux workspaces whose template declares the waas-agent (protocols[].agent); remote workspaces whose vnc endpoint enables Files (SFTP) and stores SSH credentials for it, over guacd's SFTP (the limit is per file there); unavailable elsewhere"
         },
         {
           "name": "idleDisconnect",
@@ -201,7 +201,7 @@
         {
           "target": "param",
           "setting": "enable-sftp",
-          "reason": "File transfer — platform-owned until the file-transfer feature ships with its own policy gate.",
+          "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
           "allowed": []
         },
         {
@@ -231,7 +231,7 @@
         {
           "target": "param",
           "setting": "sftp-hostname",
-          "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose).",
+          "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose: the gateway alone sets it, to the registered machine).",
           "allowed": []
         },
         {
@@ -327,17 +327,17 @@
           "name": "fileTransfer",
           "state": "unavailable",
           "handler": "",
-          "reason": "guacd file transfer (enable-sftp on vnc, rdp and ssh; enable-drive on rdp only) is platform-blocked: no guacd route reads the fileTransfer grant yet",
+          "reason": "guacd file transfer (enable-sftp, enable-drive) is platform-blocked on rdp: no route of an rdp session reads the fileTransfer grant",
           "enforcement": "param",
           "note": ""
         },
         {
           "name": "audio",
-          "state": "supported",
+          "state": "enforced-by-policy",
           "handler": "native",
           "reason": "",
-          "enforcement": "none",
-          "note": "the WorkspacePolicy's audio decision is not applied to this protocol; playback only in the portal, on unless disable-audio is set; the portal opens no microphone stream"
+          "enforcement": "gateway",
+          "note": "playback only in the portal, on unless disable-audio is set; the portal opens no microphone stream"
         },
         {
           "name": "keyRemap",
@@ -383,7 +383,7 @@
           "name": "uploadLimit",
           "state": "unavailable",
           "handler": "",
-          "reason": "no guacd route reads the fileTransfer grant: a policy upload size limit is not applied to this protocol",
+          "reason": "no route of an rdp session reads the fileTransfer grant: a policy upload size limit is not applied to this protocol",
           "enforcement": "none",
           "note": ""
         },
@@ -442,7 +442,7 @@
         {
           "target": "param",
           "setting": "enable-sftp",
-          "reason": "File transfer — platform-owned until the file-transfer feature ships with its own policy gate.",
+          "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
           "allowed": []
         },
         {
@@ -508,7 +508,7 @@
         {
           "target": "param",
           "setting": "sftp-hostname",
-          "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose).",
+          "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose: the gateway alone sets it, to the registered machine).",
           "allowed": []
         },
         {
@@ -665,11 +665,11 @@
         },
         {
           "name": "fileTransfer",
-          "state": "unavailable",
-          "handler": "",
-          "reason": "guacd file transfer (enable-sftp on vnc, rdp and ssh; enable-drive on rdp only) is platform-blocked: no guacd route reads the fileTransfer grant yet",
-          "enforcement": "param",
-          "note": ""
+          "state": "enforced-by-policy",
+          "handler": "native",
+          "reason": "",
+          "enforcement": "gateway",
+          "note": "remote workspaces whose ssh endpoint enables Files (SFTP) only, over the terminal's own SSH credentials"
         },
         {
           "name": "audio",
@@ -721,11 +721,11 @@
         },
         {
           "name": "uploadLimit",
-          "state": "unavailable",
-          "handler": "",
-          "reason": "no guacd route reads the fileTransfer grant: a policy upload size limit is not applied to this protocol",
-          "enforcement": "none",
-          "note": ""
+          "state": "enforced-by-policy",
+          "handler": "waas",
+          "reason": "",
+          "enforcement": "gateway",
+          "note": "remote workspaces whose ssh endpoint enables Files (SFTP) only, over the terminal's own SSH credentials; counted per file"
         },
         {
           "name": "idleDisconnect",
@@ -790,7 +790,7 @@
         {
           "target": "param",
           "setting": "enable-sftp",
-          "reason": "File transfer — platform-owned until the file-transfer feature ships with its own policy gate.",
+          "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
           "allowed": []
         },
         {
