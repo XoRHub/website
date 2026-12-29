@@ -439,7 +439,8 @@ is a manual override that the next sync overwrites; configure
 ## Sessions
 
 Signing in — locally or through SSO — sets an **httpOnly session
-cookie** (`waas_session`, `SameSite=Strict`, `Path=/api`). Nothing else: the portal stores no token, in `localStorage` or
+cookie** (`SameSite=Strict`), named `__Host-waas_session` over HTTPS and
+`waas_session` over plain HTTP. Nothing else: the portal stores no token, in `localStorage` or
 anywhere else, and page scripts cannot read the cookie. There is no
 credential in the browser for a malicious script to steal.
 
@@ -453,13 +454,15 @@ What that means day to day:
   a fallback, not the security control — see below.
 - **The cookie is `Secure` only for HTTPS requests**, judged on the
   first element of the `X-Forwarded-Proto` header (case-insensitive),
-  since the ingress terminates TLS. Make sure your ingress sets it.
+  since the ingress terminates TLS. Make sure your ingress sets it, serve
+  the portal over HTTPS only and redirect `http` to `https`.
 - **A cookie-authenticated request from another origin is refused**
   (`401 cross-site request rejected`, without signing you out). Sign-in is
   guarded the same way and answers `403`. A proxy in front of the portal
   must forward the original `Host`, or legitimate requests can be refused
   too.
-- **If the portal answers `401 more than one session cookie`**, delete the
+- **If the portal answers `401 more than one session cookie`** (plain HTTP
+  only), delete the
   cookies of its domain in the browser, then sign in again.
 
 ### Changes take effect on the next request, not in 8 hours
