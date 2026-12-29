@@ -47,7 +47,9 @@ If you route to WaaS with objects of your own, send:
 - The `wwt` routes need WebSocket upgrades and long timeouts (the chart's
   Ingress uses 3600 s); `/p/agent` also needs the
   [upload body limit](#kasmvnc-uploads).
-- Forward the original `Host` and set `X-Forwarded-Proto`.
+- Forward the original `Host` and set `X-Forwarded-Proto` to the scheme the
+  browser used.
+- Serve the portal over HTTPS only: redirect `http` to `https`.
 
 ## A separate hostname for KasmVNC and Selkies {#desktops-host}
 

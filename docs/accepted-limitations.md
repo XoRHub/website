@@ -31,10 +31,11 @@ The guacd protocols (`vnc`, `rdp`, `ssh`) are not concerned.
   separated from the portal, not from each other: do not open a desktop you
   do not trust next to a sensitive one in the same browser.
 - **The isolation from the portal is not total.** If a sign-in page shows
-  up unexpectedly, check the address bar before you type a password. If the
-  portal answers `more than one session cookie`, or shows an account that
-  is not yours, delete the cookies of the portal's domain and sign in
-  again.
+  up unexpectedly, check the address bar before you type a password. Over
+  HTTPS, only the portal's hostname can set its session cookie. Over plain
+  HTTP, if the portal answers `more than one session cookie`, or shows an
+  account that is not yours, delete the cookies of the portal's domain and
+  sign in again.
 
 To limit both, restrict
 [which images users can run](concepts/governance.md) to those you trust.

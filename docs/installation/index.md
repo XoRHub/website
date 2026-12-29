@@ -134,6 +134,17 @@ own, separate from the portal's. Nothing changes until you set it. If
 you offer either protocol, we recommend it: see
 [A separate hostname for KasmVNC and Selkies](configuration.md#desktops-host).
 
+### Session cookies are renamed over HTTPS {#session-cookie}
+
+Over HTTPS, the portal's cookies are now named `__Host-waas_session` and
+`__Host-waas_oidc_state` (SSO sign-in):
+
+- **Users on HTTPS sign in again once** after the upgrade.
+- Update any WAF or proxy rule that matches the old cookie names.
+- Serve the portal over HTTPS only (redirect `http` to `https`), and check
+  that your proxy sends `X-Forwarded-Proto` with the scheme the browser
+  used.
+
 ### Workspaces only touch their own objects {#name-conflict}
 
 The operator only uses an object whose labels say it belongs to the
