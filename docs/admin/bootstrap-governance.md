@@ -148,9 +148,11 @@ protocol, with `tagPolicy: any`. A Selkies session is a shell with sudo,
 so grant it deliberately; a policy that restricts `images` must name
 that `WorkspaceImage` (`linuxserver` for the chart bootstrap). Details:
 [linuxserver.io catalog](../images/index.md#linuxserver-registry-api).
-Sessions also need
-[`desktops.host` or the shared-origin opt-in](../installation/configuration.md#desktops-host).
 :::
+
+Sessions from either catalog, `catalogs.kasm` or `catalogs.linuxserver`,
+also need
+[`desktops.host` or the shared-origin opt-in](../installation/configuration.md#desktops-host).
 
 ## Handing over to GitOps
 

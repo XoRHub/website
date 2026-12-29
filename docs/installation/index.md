@@ -138,8 +138,9 @@ other sessions, start applying there after the upgrade. A template's
 ### A hostname for KasmVNC and Selkies desktops {#desktops-host}
 
 This is a **breaking change** if you serve KasmVNC or Selkies on a single
-hostname: their sessions are refused unless you set one of these before
-upgrading:
+hostname: their sessions are refused unless you set one of these in the
+values of the upgrade (the DNS record for `desktops.host` can be prepared
+beforehand):
 
 - `desktops.host` (recommended): serves these desktops on a hostname of
   their own, isolated from the portal's;

@@ -27,11 +27,12 @@ in the template's [`imageProfile.user`](templates-and-protocols.md#image-profile
 which is the user wwt injects (the image must already know it). Upgrading from 0.7.x?
 See [Upgrading to 0.8](../installation/upgrade-0.8.md).
 
-:::danger Administrators: use a non-admin account
+:::danger A hostname of their own, or an accepted risk
 KasmVNC sessions need
 [a hostname of their own](../installation/configuration.md#desktops-host)
 for the desktops, or an explicit opt-in to the portal's. With the opt-in, a
-desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin).
+desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin):
+administrators, open it from a non-admin account.
 :::
 
 ## What users get

@@ -23,11 +23,12 @@ and **exclusive** on a template — a template declaring it may declare no
 other protocol (see
 [Templates and protocols](templates-and-protocols.md#protocols)).
 
-:::danger Administrators: use a non-admin account
+:::danger A hostname of their own, or an accepted risk
 Selkies sessions need
 [a hostname of their own](../installation/configuration.md#desktops-host)
 for the desktops, or an explicit opt-in to the portal's. With the opt-in, a
-desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin).
+desktop is [not isolated from your portal session](../accepted-limitations.md#desktop-origin):
+administrators, open it from a non-admin account.
 :::
 
 ## Security: a Selkies session is a shell with sudo
@@ -91,6 +92,10 @@ HTTPS."
    webhook refuses them on this protocol. No `runAsNonRoot` security
    context either (see above): it is not refused at admission, the
    container fails at runtime.
+3. **Open the data plane.** Set
+   [`desktops.host`](../installation/configuration.md#desktops-host)
+   (recommended), or accept the portal's shared origin with
+   `desktops.allowSharedOrigin: true`.
 
 ### What the operator adds
 
