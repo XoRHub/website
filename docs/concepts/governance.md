@@ -342,11 +342,10 @@ behavior before the fields existed.
 
 On **KasmVNC**, `fileTransfer` and `audio` (on **vnc**, `fileTransfer`
 too) are read from the
-connecting user's policy when the session starts and fail closed on a
-resolution error. The watermark and printing come instead from the
-**workspace owner's** policy, read by the operator at reconcile
-(printing follows the owner's `download` grant): two users opening the
-same workspace see the owner's watermark. If resolution fails there,
+policy when the session starts and fail closed on a
+resolution error. The watermark and printing are instead set on the desktop
+itself (printing follows the `download` grant): a policy change applies at
+its next resume or reload. If the policy cannot be resolved there,
 there is simply no watermark.
 
 On **Selkies**, all of it (clipboard, file transfer, audio, printing)
@@ -488,7 +487,8 @@ same second as the revocation and be refused by it.
 
 :::warning You cannot strand the platform without an administrator
 
-Demoting or deactivating the **last active administrator** is refused:
+Demoting, deactivating or deleting the **last active administrator** is
+refused:
 
 ```
 the platform must keep at least one active administrator — promote another
@@ -500,18 +500,17 @@ There is no way back from zero admins through the product. The
 it never re-applies to an existing account, so a redeploy would not
 restore your access. Recovering would mean editing the database by hand.
 
-Promote a second administrator *first*, then demote yourself.
+Promote a second administrator *first*.
 
-Two cases the rule deliberately leaves alone:
+Two cases are not refused. Deletion is refused in every mode.
 
 - **Your IdP.** With `adminGroups` configured, removing someone's admin
   group demotes them at their next login, last admin or not — the
   directory owns the role. That one *is* recoverable: put the group back
   and sign in again.
-- **`disableLocalLogin` deployments.** The rule is off entirely, because
-  the break-glass exists there (redeploy without the flag, sign in as the
-  bootstrap admin) and because it would otherwise block the cleanup of a
-  local admin account nobody can sign into any more.
+- **`disableLocalLogin` deployments.** Demoting or deactivating is allowed:
+  you can redeploy without the flag and sign in as the bootstrap admin, and
+  you can still clean up local admin accounts nobody signs in to.
 
 :::
 
@@ -598,7 +597,10 @@ The api-server journals workspace events
 (`workspace.created/denied/paused/resumed/deleted`, plus
 `workspace.auto_paused` when the idle sweeper pauses one),
 `catalog.image_*` and `policy.*` events (who, what, when, which policy,
-client IP) in an **append-only** audit table. A session closed because
+client IP) in an **append-only** audit table. For user accounts it also
+records `user.sso_linked` (an SSO login
+[took over a local account](../installation/configuration.md#link-local-accounts)),
+`user.role_synced_oidc` (the IdP changed a role) and `user.deleted`. A session closed because
 its workspace was deleted outside the API is audited
 `session.orphan_ended` (see [Workspace deletion](workspace-deletion.md#sessions)).
 

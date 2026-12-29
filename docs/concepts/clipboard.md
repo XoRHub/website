@@ -83,15 +83,8 @@ accepts text only when they may copy, and the container's DLP applies
 on top of it: the stricter of the two wins. KasmVNC's own seamless
 clipboard bypasses the menu and is bounded by the container DLP alone.
 
-:::note Someone else's KasmVNC workspace
-Someone connecting to another user's KasmVNC workspace gets the **owner's**
-policy, enforced by the container, while their session menu shows
-**their own**. The two can differ. The container is configured from
-the owner's policy, so the menu can be more optimistic than what works,
-never the reverse — within the limits of a
-[soft control](kasmvnc.md#what-is-enforced-and-what-is-only-soft): an
-occupant who restarts KasmVNC with their own configuration escapes it.
-:::
+After a policy change, the session menu follows at the next connection, but
+the desktop only at its next resume or reload.
 
 ## Size limits (KasmVNC only) {#size-limits}
 

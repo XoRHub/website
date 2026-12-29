@@ -117,8 +117,8 @@ below provides both.
 ### One connection per desktop {#one-connection}
 
 A KasmVNC desktop accepts **one live connection at a time, and the last
-one wins**. Opening it in another tab, pane, browser or device (or by
-another person) disconnects the older window, which shows disconnected
+one wins**. Opening it in another tab, pane, browser or device
+disconnects the older window, which shows disconnected
 with **Retry** and a hint that the desktop may be open elsewhere. Retry
 takes the desktop back.
 

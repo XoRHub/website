@@ -203,3 +203,5 @@ quota) that's fine, just mirror the change in Git.
 See [Installation, Upgrade](../installation/index.md#upgrade) for the
 steps (the CRDs are applied separately, before `helm upgrade`), and
 [Upgrading to 0.8](../installation/upgrade-0.8.md) when coming from 0.7.x.
+Coming from 0.8.x, read
+[Upgrading to 0.9.0](../installation/index.md#upgrading-to-09) first.

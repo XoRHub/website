@@ -52,14 +52,24 @@ This section lists each of those gaps, what it means in practice, and the
 supported way through. Nothing here is a backdoor: every example below
 goes through the exact same governance as a portal click.
 
-Getting a token for the `curl` examples (local accounts; with SSO, reuse
-the browser session's bearer token):
+Getting a token for the `curl` examples, with a local account:
 
 ```sh
 TOKEN=$(curl -s -X POST https://waas.example.com/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"marc","password":"…"}' | jq -r .data.accessToken)
 ```
+
+With SSO, take the token from your browser. It is kept in a cookie that
+pages cannot read, but you can:
+
+1. Sign in to the portal and open the browser's developer tools.
+2. Go to **Application** (Chrome, Edge) or **Storage** (Firefox), then
+   **Cookies**, and select the portal's address.
+3. Copy the value of `__Host-waas_session` (`waas_session` over plain HTTP).
+4. Use it as the token: `TOKEN='<value>'`.
+
+Treat this value like a password. Signing out of the portal ends it.
 
 ### Advanced overrides: security contexts and volumes
 
@@ -228,30 +238,28 @@ for it.
 
 ### Metadata overrides show your override, not the merged result
 
-With the `metadata` right you can set labels/annotations on your
+With the `metadata` right you can set labels and annotations on your
 workspace's workload, from the creation dialog and the runtime settings
-tab. The portal shows **your override as stored** — not the final
-metadata of the workload, which is the template's metadata merged with
-yours, where **platform and template keys always win** and reserved
-domains (`waas.xorhub.io/*`, `kubernetes.io/*`, …) are rejected
-server-side:
+tab. The portal shows **only your override**, not the final result: the
+template's labels and annotations, with yours on top.
+
+- On the same key, **your value replaces the template's**.
+- Platform labels always win.
+- Reserved domains (`waas.xorhub.io/*`, `kubernetes.io/*`, …) are refused:
 
 ```
 [OverrideNotAllowed] overrides.labels: metadata key "waas.xorhub.io/owner" is reserved ("xorhub.io" is on the platform's denylist)
 ```
 
-**Example — what it implies.** The template stamps `team: platform` on
-the workload; you override `team: blue`. The settings tab shows `blue`
-(your override, faithfully), but the deployed workload carries
-`platform` — the template's key shadows yours.
+**Example.** The template sets `team: platform` and `cost-center: "42"`;
+you override `team: blue`. The settings tab shows `team: blue` only. The
+desktop carries `team: blue` and `cost-center: "42"`.
 
-There is nothing to bypass here; the truth is always on the workload
-object, whose namespace and name the workspace card displays:
+To see the final result, read the workload, whose namespace and name the
+workspace card shows. A running desktop picks up a change at its next
+stop, resume or reload.
 
 ```sh
 kubectl -n <namespace> get deploy <workloadName> \
   -o jsonpath='{.spec.template.metadata.labels}'
 ```
-
-If a label of yours does not appear there, it collided with a template
-or platform key — pick a key the template does not set.

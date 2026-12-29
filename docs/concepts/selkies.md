@@ -118,8 +118,7 @@ HTTPS."
 Selkies handles every capability in its own client and server; the
 platform bakes the workspace **owner's** policy into the desktop's
 environment at reconcile time. A policy edit marks the running workspace
-as drifted: the new settings apply at its next resume or manual reload,
-and a session shared with someone else follows the owner's policy.
+as drifted: the new settings apply at its next resume or manual reload.
 
 Which capabilities the policy governs on `selkies`, and which policy
 fields are **not** applied to it (watermark, clipboard and upload size
@@ -146,8 +145,8 @@ What the Selkies client is left with, checked on
 - Clipboard and file transfers are server-side: a client message asking
   for more is ignored, a clipboard write does not reach the desktop and a
   denied upload answers `403`.
-- Selkies' own **sharing links** are always disabled: a session is shared
-  through the portal, under a policy.
+- Selkies' own **sharing links** are always disabled. The portal offers no
+  session sharing: only the owner can open a workspace.
 - Sidebar sections are **hidden** (not greyed) as follows: clipboard and
   files when the policy denies both directions, audio when it denies
   playback (whatever the microphone grant), sharing always. The session menu shows the
