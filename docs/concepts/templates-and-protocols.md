@@ -416,8 +416,9 @@ what a session offers (Files, audio…) see [KasmVNC sessions](kasmvnc.md).
 - **Keys with no default.** A key the image leaves empty
   (such as `keyboard.remap_keys`) has no shape
   to offer a control for: it is not listed in **Advanced**, only the
-  YAML tab can set it. The user key-remap preference does not apply to
-  KasmVNC; set `keyboard.remap_keys` here instead.
+  YAML tab can set it. A user's own [key remapping](#portal-comfort-features)
+  applies to KasmVNC too; `keyboard.remap_keys` set here still applies,
+  after the user's rule.
 - **Resolution and frame rate go in `config`.** The file is merged over
   the image's defaults, and its resolution and frame rate win over
   `VNC_RESOLUTION` and `MAX_FRAME_RATE`.
@@ -786,10 +787,14 @@ Two more worth knowing, both on the Linux protocols' desktop session:
 - **Key remapping** — a per-user preference (source key → sent key,
   for instance `Meta_L` → `Alt_L`), at most 64 rules, edited in the
   profile page and in the session menu. It applies to the guacd
-  sessions (`vnc`, and `ssh`/`rdp` on remote workspaces), **not** to
-  KasmVNC. An edit applies on the next keystroke, no reconnect. It only
-  fires when the key actually reaches the page: OS-reserved shortcuts
-  such as Alt+Tab never do without the Keyboard Lock below.
+  sessions (`vnc`, and `ssh`/`rdp` on remote workspaces) and to KasmVNC
+  desktops, not to Selkies. An edit applies on the next keystroke, no
+  reconnect. A rule on the Windows key (`Meta_L`/`Meta_R`) works on
+  both. It only fires when the key actually reaches the page:
+  OS-reserved shortcuts such as Alt+Tab never do without the Keyboard
+  Lock below. From a Mac, KasmVNC receives the left Command key as
+  `Alt_L`, the right one as the Windows key (`Meta_L`), and Command+key
+  shortcuts as Control+key: write your rules on those keys.
 - **Keyboard Lock** — in fullscreen, Chromium-based browsers can hand
   the page keys the OS would otherwise keep (Meta/Win, Alt+Tab,
   Cmd+Tab; Win+L and Ctrl+Alt+Del stay out of reach). It is held when
