@@ -158,6 +158,56 @@ Notes worth knowing:
 - Set `adminGroups` together with `disableLocalLogin`, otherwise no
   account can ever reach the admin role through SSO.
 
+### Adding SSO when local accounts already exist {#link-local-accounts}
+
+By default an SSO login never takes over an existing account: a person
+who already has a local account is refused (same username) or gets a new,
+empty one. `linkClaim` (environment variable `WAAS_OIDC_LINK_CLAIM`, off
+by default) lets their **first** SSO login take over the local account,
+with its workspaces, volumes and namespace.
+
+```yaml
+apiServer:
+  oidc:
+    linkClaim: waas_account
+```
+
+In the IdP:
+
+1. Create a **dedicated** claim (here `waas_account`) that only the SSO
+   administrator can set. Users must not be able to edit it: its value
+   chooses which account they get.
+2. Send it in the **id_token** (the userinfo endpoint is not read). If
+   your IdP ties the claim to a scope, add that scope to
+   `apiServer.oidc.scopes`.
+3. For each person with a local account, set the value to their local
+   username, **exactly** (same case, no extra spaces).
+
+Set the values **before** people first sign in through SSO: the claim is
+read on the first login only.
+
+The api-server refuses to start if `linkClaim` names the username claim,
+the groups claim, or one of `sub`, `preferred_username`, `email`, `name`,
+`given_name`, `family_name`, `middle_name`, `nickname`, `upn`.
+
+The login is refused (audit action `user.sso_link_conflict`) when the
+named account is deactivated or already linked to another SSO identity.
+There is no unlink operation.
+
+After linking:
+
+- The account keeps its local username.
+- Its local password keeps working, unless `disableLocalLogin` is set.
+  An account created by SSO has no password.
+- Groups come from the IdP. So does the role when `adminGroups` is set:
+  **a local admin who is not in one of those groups becomes a user.**
+- **Do not give the claim to the bootstrap admin.** Keep that account
+  local: it is your way back in when the IdP is down.
+
+**If a value was wrong** (it matches no account), the person gets a new,
+empty account and the claim is not read again for them. Fix the value in
+the IdP, delete the new account, then have them sign in again.
+
 ## Database
 
 The chart bundles PostgreSQL 18 for convenience. For production, bring

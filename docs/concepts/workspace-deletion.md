@@ -69,6 +69,10 @@ back-filled from the template the next time a workspace is reconciled
 into it; until then the janitor treats it as `Retain`. An existing
 label is never changed.
 
+These conditions do not apply to a **deleted account**: its empty personal
+namespaces are removed whatever their cleanup label (see
+[Deleting a user](../admin/daily-operations.md#people-care)).
+
 ## Sessions
 
 Deleting a workspace (or a remote workspace) through the API closes

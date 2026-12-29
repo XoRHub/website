@@ -163,9 +163,15 @@ quota) that's fine, just mirror the change in Git.
   configured — and are overwritten at the user's next SSO login when it
   is.
 - **Deleting a user** also removes their session history and remote
-  workspaces, and is refused while they own workspaces or volumes. A new
-  account with the same username may need an administrator to relabel the
-  old personal namespace before it can create workspaces.
+  workspaces, and is refused while they own workspaces or volumes. Their
+  empty personal namespace is then removed (within about 30 seconds), so
+  the same username can be used again. A namespace that still holds
+  something is kept (`DeletedOwnerNamespaceKept` event): check it and
+  remove it yourself. Custom resources are not checked: a namespace
+  holding only those counts as empty and is deleted with them. For an
+  account deleted before you upgraded to this behavior, a new account with
+  the same username may still need an administrator to relabel the old
+  personal namespace before it can create workspaces.
 - **Keep a second administrator.** Demoting or deactivating the last
   active admin is refused, because nothing in the product could undo it —
   `WAAS_ADMIN_PASSWORD` only seeds an empty user table, so not even a

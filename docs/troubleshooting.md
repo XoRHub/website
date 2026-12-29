@@ -153,7 +153,7 @@ of them:
 
 | Audit action | Meaning | Fix |
 |---|---|---|
-| `user.sso_link_conflict` | the IdP's username claim matches an **existing** account bound to a different subject (or a local one). Treated as an attempted takeover — many IdPs let users pick their own username claim | rename or delete the conflicting account; never repoint the IdP's `sub` |
+| `user.sso_link_conflict` | the IdP's username claim matches an **existing** account bound to a different subject (or a local one). Treated as an attempted takeover — many IdPs let users pick their own username claim. With [account linking](installation/configuration.md#link-local-accounts), also: the named account is deactivated or already linked | rename or delete the conflicting account, or fix the link claim value; never repoint the IdP's `sub` |
 | `user.sso_placement_conflict` | the username is distinct, but it **normalizes** onto an existing account's namespace (`alice.smith` vs `alice_smith`) | see [how names are built](concepts/placement#name-rules) — usually a stale local account created before SSO was wired; delete it, or rename one side in the directory |
 
 ```sh

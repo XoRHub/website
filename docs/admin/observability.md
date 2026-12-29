@@ -90,7 +90,7 @@ controller-runtime ones (`controller_runtime_reconcile_total`,
 | ------ | ---- | ------- |
 | `waas_operator_workspaces{phase}` | gauge | Workspaces by phase (every phase reported, zero included). |
 | `waas_operator_workspaces_drifted` | gauge | Workspaces whose `TemplateDrifted` condition is true: running on an older template version until their next resume or reload. |
-| `waas_operator_namespace_reclaims_total` | counter | Namespaces deleted by the namespace janitor (`cleanup: DeleteWhenEmpty`, once empty). |
+| `waas_operator_namespace_reclaims_total` | counter | Namespaces deleted by the namespace janitor (empty, under `cleanup: DeleteWhenEmpty` or after their owner's account was deleted). |
 | `waas_operator_teardown_failures_total` | counter | Failed workspace teardowns, each retry counted: the metric side of the [`TeardownFailed`](../concepts/workspace-deletion.md#when-teardown-fails) event. |
 
 ### api-server
