@@ -24,7 +24,8 @@ What every authenticated user gets:
   view**).
 - **Creation dialog**: template picker (icons and descriptions synced
   from the catalog), sizing sliders pre-filled from the image or policy
-  defaults, the resolved target namespace, and — only for users whose
+  defaults (a template's own sizing applies if you leave the sliders
+  untouched and it fits your limits), the resolved target namespace, and — only for users whose
   effective allow-list permits it — the **Advanced (template
   overrides)** panel.
 - **Workspace detail**: Events panel (the CR's Kubernetes events
@@ -161,6 +162,10 @@ quota) that's fine, just mirror the change in Git.
 - Manual group edits (Users page) are the path when OIDC is not
   configured — and are overwritten at the user's next SSO login when it
   is.
+- **Deleting a user** also removes their session history and remote
+  workspaces, and is refused while they own workspaces or volumes. A new
+  account with the same username may need an administrator to relabel the
+  old personal namespace before it can create workspaces.
 - **Keep a second administrator.** Demoting or deactivating the last
   active admin is refused, because nothing in the product could undo it —
   `WAAS_ADMIN_PASSWORD` only seeds an empty user table, so not even a
