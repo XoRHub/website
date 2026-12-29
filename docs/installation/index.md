@@ -128,6 +128,13 @@ breaking change:
   rule, or files and audio stop working on KasmVNC.
 - Reload the portal tabs left open during the upgrade.
 
+### Key remapping reaches KasmVNC {#kasmvnc-remap}
+
+Your [key remapping](../concepts/templates-and-protocols.md#portal-comfort-features)
+rules now apply to KasmVNC desktops too. Rules you saved earlier, for
+other sessions, start applying there after the upgrade. A template's
+`keyboard.remap_keys` still applies, after your rule.
+
 ### A hostname for KasmVNC and Selkies desktops {#desktops-host}
 
 The optional `desktops.host` serves these desktops on a hostname of their
