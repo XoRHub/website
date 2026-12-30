@@ -1,0 +1,1475 @@
+{
+ "ref": "v0.9.0",
+ "groups": [
+  {
+   "label": "guacd",
+   "span": 3
+  },
+  {
+   "label": null,
+   "span": 1
+  },
+  {
+   "label": null,
+   "span": 1
+  }
+ ],
+ "rows": [
+  {
+   "name": "clipboard",
+   "label": "Clipboard",
+   "description": "Copy from and paste to the workspace.",
+   "policyField": "clipboard",
+   "cells": [
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "name": "fileTransfer",
+   "label": "File transfer",
+   "description": "Upload files to and download files from the workspace.",
+   "policyField": "fileTransfer",
+   "cells": [
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      1
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      2
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      3
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "name": "audio",
+   "label": "Audio",
+   "description": "The workspace's sound in the browser; a cell's note says where the browser's microphone is carried too.",
+   "policyField": "audio",
+   "cells": [
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      4
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      5
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      6
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      7
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": [
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "name": "keyRemap",
+   "label": "Key remapping",
+   "description": "The user's own key remapping, applied by the portal.",
+   "policyField": "",
+   "cells": [
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      9
+     ]
+    }
+   ]
+  },
+  {
+   "name": "resize",
+   "label": "Dynamic resize",
+   "description": "The desktop follows the size of the browser window.",
+   "policyField": "",
+   "cells": [
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      10
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      11
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      12
+     ]
+    },
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "yes",
+     "enforcement": null,
+     "ignored": false,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "name": "watermark",
+   "label": "Watermark",
+   "description": "A text drawn over the session.",
+   "policyField": "watermark",
+   "cells": [
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      13
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      13
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      13
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "name": "printing",
+   "label": "Printing",
+   "description": "Print from the workspace to a PDF the browser downloads.",
+   "policyField": "fileTransfer.download",
+   "cells": [
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      15
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      16
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": false,
+     "notes": [
+      17
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    }
+   ]
+  },
+  {
+   "name": "clipboardLimit",
+   "label": "Clipboard size limit",
+   "description": "A cap on the size of one clipboard transfer.",
+   "policyField": "clipboard.maxCopyBytes, clipboard.maxPasteBytes",
+   "cells": [
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      18
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      18
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      18
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "config",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "name": "uploadLimit",
+   "label": "Upload size limit",
+   "description": "A cap on the size of one upload.",
+   "policyField": "fileTransfer.maxUploadBytes",
+   "cells": [
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      20
+     ]
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      21
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": [
+      22
+     ]
+    },
+    {
+     "kind": "governed",
+     "enforcement": "gateway",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "no",
+     "enforcement": null,
+     "ignored": true,
+     "notes": [
+      23
+     ]
+    }
+   ]
+  },
+  {
+   "name": "idleDisconnect",
+   "label": "Idle disconnect",
+   "description": "End a session left without keyboard, pointer or touch input.",
+   "policyField": "lifecycle.idleDisconnectAfter",
+   "cells": [
+    {
+     "kind": "governed",
+     "enforcement": "portal",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "portal",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "portal",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "portal",
+     "ignored": false,
+     "notes": []
+    },
+    {
+     "kind": "governed",
+     "enforcement": "portal",
+     "ignored": false,
+     "notes": []
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "in-cluster linux workspaces whose template declares the waas-agent (protocols[].agent); remote workspaces whose vnc endpoint enables Files (SFTP) and stores SSH credentials for it, over guacd's SFTP; unavailable elsewhere",
+  "guacd file transfer (enable-sftp, enable-drive) is platform-blocked on rdp: no route of an rdp session reads the fileTransfer grant",
+  "remote workspaces whose ssh endpoint enables Files (SFTP) only, over the terminal's own SSH credentials",
+  "playback only, no microphone; off unless enable-audio is set and, in-cluster, the template's exposeAudioPort opens the image's PulseAudio port",
+  "playback only in the portal, on unless disable-audio is set; the portal opens no microphone stream",
+  "guacd's ssh protocol carries no audio",
+  "playback and the browser's microphone, each on its own grant (audio.playback, audio.microphone)",
+  "playback and the browser's microphone, each on its own rule (audio.playback, audio.microphone)",
+  "the portal's key remap covers the guacd and KasmVNC clients; the Selkies client has no remap hook",
+  "in-cluster workspaces only: a remote vnc machine is never resized",
+  "the portal does not resize an rdp session: there is no pod to run waas-resize in, and the portal never sends guacd a size instruction (it never calls sendSize); guacd's resize-method is unverified",
+  "the terminal size is sent once, at the handshake; guacd can resize an ssh session on a size instruction, but the portal never sends one (it never calls sendSize)",
+  "guacd draws no watermark: a policy watermark is not applied to this protocol",
+  "WaaS does not drive the Selkies watermark (an image file, not a text): a policy watermark is not applied to this protocol",
+  "guacd's vnc protocol has no printing",
+  "guacd's enable-printing is not in the parameter registry, which refuses unknown names",
+  "guacd's ssh protocol has no printing",
+  "the gateway does not measure a clipboard transfer: a policy clipboard size limit is not applied to this protocol",
+  "WaaS does not drive a Selkies clipboard size cap: a policy clipboard size limit is not applied to this protocol",
+  "in-cluster linux workspaces whose template declares the waas-agent (protocols[].agent); remote workspaces whose vnc endpoint enables Files (SFTP) and stores SSH credentials for it, over guacd's SFTP (the limit is per file there); unavailable elsewhere",
+  "no route of an rdp session reads the fileTransfer grant: a policy upload size limit is not applied to this protocol",
+  "remote workspaces whose ssh endpoint enables Files (SFTP) only, over the terminal's own SSH credentials; counted per file",
+  "WaaS does not drive a Selkies upload size cap: a policy upload size limit is not applied to this protocol"
+ ],
+ "protocols": [
+  {
+   "name": "vnc",
+   "experimental": false,
+   "unverified": false,
+   "remote": true,
+   "inClusterOs": [
+    "linux",
+    "windows"
+   ],
+   "platformRules": [
+    {
+     "target": "param",
+     "setting": "audio-servername",
+     "reason": "Always the workspace's own hostname, forced by wwt like hostname and port; setting it to anything else has no effect.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "hostname",
+     "reason": "Always the workspace service address, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "password",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "port",
+     "reason": "Always the workspace protocol port, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "username",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    }
+   ],
+   "refused": [
+    {
+     "target": "param",
+     "setting": "create-recording-path",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "enable-sftp",
+     "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-name",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-path",
+     "reason": "Session recording — platform-owned until the recording feature ships with its own policy gate.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "dest-host",
+     "reason": "VNC repeater redirection — banned: would let a CR reroute guacd to an arbitrary host.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "dest-port",
+     "reason": "VNC repeater redirection — banned (see dest-host).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "sftp-hostname",
+     "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose: the gateway alone sets it, to the registered machine).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "wol-send-packet",
+     "reason": "Wake-on-LAN — meaningless in-cluster, banned.",
+     "allowed": []
+    }
+   ],
+   "userSettings": [
+    {
+     "category": "display",
+     "settings": [
+      {
+       "name": "color-depth",
+       "note": ""
+      },
+      {
+       "name": "cursor",
+       "note": ""
+      },
+      {
+       "name": "force-lossless",
+       "note": ""
+      },
+      {
+       "name": "swap-red-blue",
+       "note": ""
+      },
+      {
+       "name": "encodings",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "audio",
+     "settings": [
+      {
+       "name": "enable-audio",
+       "note": ""
+      },
+      {
+       "name": "audio-servername",
+       "note": "no effect: the gateway always sends the workspace's own hostname"
+      }
+     ]
+    },
+    {
+     "category": "clipboard",
+     "settings": [
+      {
+       "name": "disable-copy",
+       "note": ""
+      },
+      {
+       "name": "disable-paste",
+       "note": ""
+      },
+      {
+       "name": "clipboard-encoding",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "security",
+     "settings": [
+      {
+       "name": "read-only",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "connection",
+     "settings": [
+      {
+       "name": "autoretry",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "userSettingsNote": ""
+  },
+  {
+   "name": "rdp",
+   "experimental": false,
+   "unverified": true,
+   "remote": true,
+   "inClusterOs": [
+    "windows"
+   ],
+   "platformRules": [
+    {
+     "target": "param",
+     "setting": "hostname",
+     "reason": "Always the workspace service address, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "password",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "port",
+     "reason": "Always the workspace protocol port, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "username",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    }
+   ],
+   "refused": [
+    {
+     "target": "param",
+     "setting": "create-recording-path",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "enable-drive",
+     "reason": "Drive redirection — platform-owned until the file-transfer feature ships with its own policy gate.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "enable-sftp",
+     "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-name",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-path",
+     "reason": "Session recording — platform-owned until the recording feature ships with its own policy gate.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "static-channels",
+     "reason": "Raw static virtual channel pass-through — banned: uncontrolled side channel.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "disable-auth",
+     "reason": "Disables RDP authentication entirely — banned: authentication is platform policy, never a per-connection parameter.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "domain",
+     "reason": "RDP credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "gateway-hostname",
+     "reason": "RDP gateway — banned: workspace traffic never leaves the cluster network.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "gateway-password",
+     "reason": "RDP gateway credential — banned (see gateway-hostname).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "gateway-port",
+     "reason": "RDP gateway — banned (see gateway-hostname).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "gateway-username",
+     "reason": "RDP gateway credential — banned (see gateway-hostname).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "load-balance-info",
+     "reason": "RDP broker routing token — platform topology concern, banned in CRs.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "sftp-hostname",
+     "reason": "SFTP side-channel to an arbitrary host — banned (the whole sftp-* family is unregistered on purpose: the gateway alone sets it, to the registered machine).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "wol-send-packet",
+     "reason": "Wake-on-LAN — meaningless in-cluster, banned.",
+     "allowed": []
+    }
+   ],
+   "userSettings": [
+    {
+     "category": "display",
+     "settings": [
+      {
+       "name": "color-depth",
+       "note": ""
+      },
+      {
+       "name": "resize-method",
+       "note": "no effect: the portal never sends guacd a size instruction"
+      },
+      {
+       "name": "disable-bitmap-caching",
+       "note": ""
+      },
+      {
+       "name": "disable-glyph-caching",
+       "note": ""
+      },
+      {
+       "name": "disable-offscreen-caching",
+       "note": ""
+      },
+      {
+       "name": "enable-desktop-composition",
+       "note": ""
+      },
+      {
+       "name": "enable-font-smoothing",
+       "note": ""
+      },
+      {
+       "name": "enable-full-window-drag",
+       "note": ""
+      },
+      {
+       "name": "enable-menu-animations",
+       "note": ""
+      },
+      {
+       "name": "enable-theming",
+       "note": ""
+      },
+      {
+       "name": "enable-wallpaper",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "audio",
+     "settings": [
+      {
+       "name": "disable-audio",
+       "note": ""
+      },
+      {
+       "name": "console-audio",
+       "note": ""
+      },
+      {
+       "name": "enable-audio-input",
+       "note": "no effect in the portal, which opens no microphone stream"
+      }
+     ]
+    },
+    {
+     "category": "input",
+     "settings": [
+      {
+       "name": "server-layout",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "clipboard",
+     "settings": [
+      {
+       "name": "disable-copy",
+       "note": ""
+      },
+      {
+       "name": "disable-paste",
+       "note": ""
+      },
+      {
+       "name": "normalize-clipboard",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "session",
+     "settings": [
+      {
+       "name": "client-name",
+       "note": ""
+      },
+      {
+       "name": "console",
+       "note": ""
+      },
+      {
+       "name": "initial-program",
+       "note": ""
+      },
+      {
+       "name": "timezone",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "security",
+     "settings": [
+      {
+       "name": "read-only",
+       "note": ""
+      },
+      {
+       "name": "ignore-cert",
+       "note": ""
+      },
+      {
+       "name": "security",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "userSettingsNote": ""
+  },
+  {
+   "name": "ssh",
+   "experimental": false,
+   "unverified": false,
+   "remote": true,
+   "inClusterOs": [],
+   "platformRules": [
+    {
+     "target": "param",
+     "setting": "hostname",
+     "reason": "Always the workspace service address, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "passphrase",
+     "reason": "SSH key passphrase — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "password",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "port",
+     "reason": "Always the workspace protocol port, resolved by the operator.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "private-key",
+     "reason": "SSH private key — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    },
+    {
+     "target": "param",
+     "setting": "username",
+     "reason": "Desktop credential — comes from the protocol's credentials Secret, never from a CR param.",
+     "value": null,
+     "condition": ""
+    }
+   ],
+   "refused": [
+    {
+     "target": "param",
+     "setting": "create-recording-path",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "enable-sftp",
+     "reason": "File transfer — platform-owned: the gateway alone sets it, on a remote ssh or vnc endpoint that enables Files (SFTP), within the connecting user's fileTransfer grant.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-name",
+     "reason": "Session recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "recording-path",
+     "reason": "Session recording — platform-owned until the recording feature ships with its own policy gate.",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "typescript-path",
+     "reason": "Terminal typescript recording — platform-owned (see recording-path).",
+     "allowed": []
+    },
+    {
+     "target": "param",
+     "setting": "wol-send-packet",
+     "reason": "Wake-on-LAN — meaningless in-cluster, banned.",
+     "allowed": []
+    }
+   ],
+   "userSettings": [
+    {
+     "category": "display",
+     "settings": [
+      {
+       "name": "color-scheme",
+       "note": ""
+      },
+      {
+       "name": "font-size",
+       "note": ""
+      },
+      {
+       "name": "font-name",
+       "note": ""
+      },
+      {
+       "name": "scrollback",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "input",
+     "settings": [
+      {
+       "name": "backspace",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "clipboard",
+     "settings": [
+      {
+       "name": "disable-copy",
+       "note": ""
+      },
+      {
+       "name": "disable-paste",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "session",
+     "settings": [
+      {
+       "name": "command",
+       "note": ""
+      },
+      {
+       "name": "locale",
+       "note": ""
+      },
+      {
+       "name": "terminal-type",
+       "note": ""
+      },
+      {
+       "name": "timezone",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "security",
+     "settings": [
+      {
+       "name": "read-only",
+       "note": ""
+      },
+      {
+       "name": "host-key",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "connection",
+     "settings": [
+      {
+       "name": "server-alive-interval",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "userSettingsNote": "remote workspaces only: no template declares ssh, these are the parameters the owner of a remote workspace sets on it"
+  },
+  {
+   "name": "kasmvnc",
+   "experimental": true,
+   "unverified": false,
+   "remote": false,
+   "inClusterOs": [
+    "linux"
+   ],
+   "platformRules": [
+    {
+     "target": "config",
+     "setting": "user_session.session_type",
+     "reason": "WaaS forces an exclusive session: a desktop is not shared for now",
+     "value": "exclusive",
+     "condition": ""
+    },
+    {
+     "target": "config",
+     "setting": "user_session.new_session_disconnects_existing_exclusive_session",
+     "reason": "WaaS forces it on: the last connection wins",
+     "value": "true",
+     "condition": ""
+    },
+    {
+     "target": "config",
+     "setting": "runtime_configuration.allow_client_to_override_kasm_server_settings",
+     "reason": "WaaS forces it off: the KasmVNC client could re-enable what the policy closed",
+     "value": "false",
+     "condition": ""
+    },
+    {
+     "target": "config",
+     "setting": "runtime_configuration.allow_override_standard_vnc_server_settings",
+     "reason": "WaaS forces it on and restricts the override list instead: off would lock nothing",
+     "value": "true",
+     "condition": ""
+    },
+    {
+     "target": "config",
+     "setting": "runtime_configuration.allow_override_list",
+     "reason": "WaaS forces the list: only the desktop's name may change at runtime",
+     "value": "[\"legacy.desktop_name\"]",
+     "condition": ""
+    },
+    {
+     "target": "config",
+     "setting": "server.allow_environment_variables_to_override_config_settings",
+     "reason": "WaaS forces it off: KVNC_* env vars would replace any key",
+     "value": "false",
+     "condition": "only where the template's config already sets the key"
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_AUDIO",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_AUDIO_INPUT",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_UPLOADS",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_GAMEPAD",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_WEBCAM",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_SMARTCARD",
+     "reason": "WaaS keeps this kasmweb side service off: it proxies none of them",
+     "value": "0",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "PULSE_SERVER",
+     "reason": "WaaS points the desktop's audio at the waas-agent",
+     "value": "unix:/run/waas-pulse/native",
+     "condition": "only with the waas-agent sidecar"
+    }
+   ],
+   "refused": [
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.image",
+     "reason": "the desktop crashes when an image meets the text of a policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.logging.level",
+     "reason": "only off and info: verbose logs keystrokes and clipboard content",
+     "allowed": [
+      "off",
+      "info",
+      "false"
+     ]
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.tint",
+     "reason": "it can hide the policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.location",
+     "reason": "it can hide the policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.repeat_spacing",
+     "reason": "it can hide the policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.text.font",
+     "reason": "only auto: it can hide the policy watermark",
+     "allowed": [
+      "auto"
+     ]
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.text.font_size",
+     "reason": "it can hide the policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "data_loss_prevention.watermark.text.angle",
+     "reason": "it can hide the policy watermark",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "user_session.concurrent_connections_prompt",
+     "reason": "only false: it breaks the exclusive session WaaS forces",
+     "allowed": [
+      "false"
+     ]
+    },
+    {
+     "target": "config",
+     "setting": "network",
+     "reason": "it can cut the gateway off the desktop or expose it elsewhere",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "server.http.httpd_directory",
+     "reason": "it replaces the files the desktop serves",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "server.advanced.kasm_password_file",
+     "reason": "it replaces the session's authentication",
+     "allowed": []
+    },
+    {
+     "target": "config",
+     "setting": "server.auto_shutdown",
+     "reason": "Xvnc would stop on its own",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "VNCOPTIONS",
+     "reason": "it passes raw options to Xvnc",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_SEND_CUT_TEXT",
+     "reason": "it passes raw options to Xvnc",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "KASM_SVC_ACCEPT_CUT_TEXT",
+     "reason": "it passes raw options to Xvnc",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "HOME",
+     "reason": "KasmVNC would no longer find the kasmvnc.yaml WaaS writes",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "KVNC_*",
+     "reason": "it replaces a kasmvnc.yaml key",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "DISPLAY",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "DRINODE",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "KASMVNC_HW3D",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "KASM_VNC_PATH",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "MAX_FRAME_RATE",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "NO_VNC_PORT",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "VNC_COL_DEPTH",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "VNC_RESOLUTION",
+     "reason": "only a literal value without whitespace or $(: it lands unquoted on the vncserver command line",
+     "allowed": []
+    }
+   ],
+   "userSettings": [
+    {
+     "category": "display",
+     "settings": [
+      {
+       "name": "encoding.max_frame_rate",
+       "note": ""
+      },
+      {
+       "name": "encoding.rect_encoding_mode.min_quality",
+       "note": ""
+      },
+      {
+       "name": "encoding.rect_encoding_mode.max_quality",
+       "note": ""
+      },
+      {
+       "name": "desktop.resolution.width",
+       "note": ""
+      },
+      {
+       "name": "desktop.resolution.height",
+       "note": ""
+      },
+      {
+       "name": "desktop.allow_resize",
+       "note": ""
+      }
+     ]
+    },
+    {
+     "category": "input",
+     "settings": [
+      {
+       "name": "keyboard.raw_keyboard",
+       "note": ""
+      }
+     ]
+    }
+   ],
+   "userSettingsNote": ""
+  },
+  {
+   "name": "selkies",
+   "experimental": true,
+   "unverified": false,
+   "remote": false,
+   "inClusterOs": [
+    "linux"
+   ],
+   "platformRules": [
+    {
+     "target": "env",
+     "setting": "SELKIES_ENABLE_SHARING",
+     "reason": "WaaS forces it off: its links have no credential and a desktop is not shared for now",
+     "value": "false|locked",
+     "condition": ""
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_UI_SIDEBAR_SHOW_SHARING",
+     "reason": "WaaS hides the sharing section: sharing is forced off",
+     "value": "false|locked",
+     "condition": ""
+    }
+   ],
+   "refused": [
+    {
+     "target": "env",
+     "setting": "SELKIES_CLIPBOARD_ENABLED",
+     "reason": "the legacy clipboard name: the clipboard follows the WorkspacePolicy",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_ENABLE_BASIC_AUTH",
+     "reason": "basic auth follows PASSWORD: off would open the desktop",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SUBFOLDER",
+     "reason": "a subfolder would break the gateway connection",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_SUBFOLDER",
+     "reason": "a subfolder would break the gateway connection",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_BASIC_AUTH_PASSWORD",
+     "reason": "another basic auth password would break the gateway connection",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_MASTER_TOKEN",
+     "reason": "secure mode would break the gateway connection",
+     "allowed": []
+    },
+    {
+     "target": "env",
+     "setting": "SELKIES_ENABLE_HTTPS",
+     "reason": "HTTPS would break the gateway connection",
+     "allowed": []
+    }
+   ],
+   "userSettings": [],
+   "userSettingsNote": ""
+  }
+ ]
+}
