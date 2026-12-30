@@ -573,6 +573,11 @@ set, `POST /api/v1/auth/login` answers **404** for every account,
 bootstrap admin included, and `GET /api/v1/auth/providers` returns
 `"local": false`, so the portal shows only the SSO button.
 
+`GET /api/v1/meta/version` returns the platform version
+(`{"data":{"version":"…"}}`, the chart's `appVersion`) to any
+authenticated user. The version is empty when the api-server runs outside
+the chart.
+
 ## Policy and catalog API
 
 The admin console drives these endpoints (admin role required):
@@ -582,6 +587,12 @@ The admin console drives these endpoints (admin role required):
 `PUT`/`DELETE /api/v1/admin/policies/{name}`, `GET /api/v1/admin/usage`
 and `GET /api/v1/admin/groups`. Users read
 `GET /api/v1/catalog` and `GET /api/v1/me/quota`.
+
+Each row of `GET /api/v1/admin/usage` carries the user's
+`runningWorkspaces`, next to the `maxWorkspaces`,
+`maxRunningWorkspaces` and `limits` (the aggregate `cpu`, `memory` and
+`storage` caps) of the policy that applies to them. A limit the policy
+does not set is absent, and all three are when no policy matches.
 
 A policy's `limits.perWorkspace` follows the CR: the flat `cpu`,
 `memory` and `home` keys plus the nested `sidecars: {cpu, memory}`, all

@@ -358,6 +358,21 @@ the [template](../concepts/templates-and-protocols.md#kasmvnc-configuration),
 or let users choose it in their
 [settings](../concepts/templates-and-protocols.md#kasmvnc-user-settings).
 
+## Upgrading from 0.9 {#upgrading-from-09}
+
+### Schedules look back 62 days {#schedule-lookback}
+
+The last start or stop edge of the past
+[62 days](../concepts/workspace-lifecycle.md#scheduled-uptime--downtime)
+now decides a workspace's state, against 8 days before. A workspace whose
+latest edge is 8 to 62 days old may therefore be **stopped (open session
+included) or started** at the first reconcile after the upgrade. A stop
+also loses the content of an
+[ephemeral home](../concepts/volumes.md#ephemeral-home).
+
+Before upgrading, review your monthly, twice-monthly, quarterly and
+holiday crons.
+
 ## Uninstall
 
 ```sh

@@ -95,8 +95,14 @@ spec:
   creators via `overrides.allowedFields: [schedule]` — settable at
   creation **and editable at runtime** from the workspace settings tab
   (a cleared override falls back to the template's schedule).
-- `status.nextTransition` carries the next change; the portal card
-  shows it ("⏰ next stop …").
+- The **last start or stop of the past 62 days** decides the state, so
+  every monthly cron works, days 29 to 31 included. If two edges are
+  further apart, the first one lapses after 62 days and the pause flag
+  (`spec.paused`) applies until the next edge.
+- `status.nextTransition` is the next scheduled **start** of a workspace
+  that is down (a refused start being retried included), or the next
+  **stop** of one that is up. It is absent when none is planned. The
+  portal card shows it ("⏰ next stop …").
 
 ### When a manual action meets the schedule
 
