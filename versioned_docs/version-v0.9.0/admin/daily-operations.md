@@ -85,8 +85,10 @@ quota) that's fine, just mirror the change in Git.
   kubectl patch wsi <name> --type=merge -p '{"spec":{"enabled":false}}'
   ```
 
-  New workspaces are blocked instantly; running ones keep working —
-  pause them from the Fleet view if the image is actively dangerous.
+  New workspaces are blocked instantly and paused ones can no longer be
+  resumed; running ones keep working. If the image is actively dangerous,
+  delete the workspaces using it from the Fleet view (their home volumes
+  are retained).
 
 - If you kept the bootstrap **registry-wide** entry, new official
   images appear in the picker on their own (catalog sync) — review the

@@ -427,8 +427,10 @@ or
 kubectl patch wsi <name> --type=merge -p '{"spec":{"enabled":false}}'
 ```
 
-New workspaces are blocked instantly; running ones keep working (pause
-them from the console if the image is actively dangerous).
+New workspaces are blocked instantly and paused ones can no longer be
+resumed; running ones keep working (delete the workspaces using the
+image from the console if it is actively dangerous; their home volumes
+are retained).
 
 **GitOps note**: the admin console edits these CRs directly — CRDs are
 the source of truth, Git seeds them. If ArgoCD manages them, a UI edit
