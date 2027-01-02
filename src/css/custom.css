@@ -214,7 +214,8 @@ html[data-theme='dark'] {
 
 /* ---------- Side menus ---------- */
 
-.menu {
+/* html in front: the theme's CSS module loads after this file. */
+html .menu {
   padding-block: 1.25rem;
 }
 .menu__link {
@@ -257,6 +258,14 @@ html[data-theme='dark'] {
 }
 .theme-doc-version-badge {
   margin-bottom: 0.75rem;
+}
+
+/* Infima sets the sizes again here. */
+.markdown > h2 {
+  --ifm-h2-font-size: 26px;
+}
+.markdown > h3 {
+  --ifm-h3-font-size: 19px;
 }
 
 /* A thin rule above each part, as between the blocks of a form. */
@@ -312,7 +321,8 @@ table th {
 /* The box of a code block: its copy and wrap buttons sit in it. */
 .theme-code-block {
   border: 1px solid var(--waas-line);
-  box-shadow: none;
+  /* The theme's own rule reads this one. */
+  --ifm-global-shadow-lw: none;
 }
 .theme-code-block [class*='codeBlockTitle'] {
   border-color: var(--waas-line);
@@ -360,13 +370,10 @@ table th {
   fill: currentcolor;
   stroke: none;
 }
-/* "Tip", not "TIP". */
+/* "Tip", not "TIP": the words are in i18n/en/code.json. */
 .theme-admonition [class*='admonitionHeading'] {
   font-size: 17px;
   text-transform: none;
-}
-.theme-admonition [class*='admonitionHeading']::first-letter {
-  text-transform: uppercase;
 }
 
 .badge {
