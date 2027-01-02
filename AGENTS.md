@@ -61,6 +61,7 @@ npm run typecheck
 | Protocol support matrix (synced with the CRD schemas, same workflow) | `crd-schemas/support-matrix.json`, `crd-schemas/SUPPORT_MATRIX_REF`; compiled by `scripts/generate-support-matrix.mjs` (`npm run gen:matrix`), rendered by `src/components/SupportMatrix` |
 | Docs version cut (on waas release) | `.github/workflows/version-cut.yml`; procedure in CONTRIBUTING.md |
 | Pages deploy | `.github/workflows/deploy.yml` (build PRs, deploy main) |
+| Look: colors, type, notices, code, diagrams | `src/css/custom.css`, `src/prismThemes.ts`. They follow `DESIGN.md` of the waas repo, and the values, logos, fonts and wallpaper come from its `frontend/`: change them there first |
 | Sidebar | `sidebars.ts` — new pages must be added there |
 | 0.8 migration converter (best-effort, offline, linked from the 0.8 upgrade guide) | `scripts/waas-migrate-0.8.py`; tests `uv run scripts/tests/test_waas_migrate.py` (also run in CI before the Pages build) |
 

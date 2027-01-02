@@ -1,6 +1,6 @@
-import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import {waasPrism} from './src/prismThemes';
 
 const config: Config = {
   title: 'WaaS',
@@ -62,7 +62,7 @@ const config: Config = {
           // serves at /.
           versions: {
             current: {
-              label: 'Next 🚧',
+              label: 'Next',
               banner: 'unreleased',
             },
           },
@@ -77,15 +77,18 @@ const config: Config = {
 
   themeConfig: {
     image: 'img/social-card.png',
+    // As the portal: the theme of the system until the reader picks one.
+    colorMode: {respectPrefersColorScheme: true},
     navbar: {
-      // The logo is the frontend's own brand wordmark (WAAS), copied
-      // from waas/frontend/public/logos/ — same theme pairing as its
-      // BrandLogo component: black-text variant on light, white-text
-      // in dark. No navbar title: the wordmark already says it.
+      // The product's own logo, copied from waas/frontend/public/logos/
+      // with the same pairing as its BrandLogo component: the ink one on
+      // light, the white one in dark. No navbar title: the logo says it.
       logo: {
         alt: 'WaaS',
-        src: 'img/logos/logo_white.png',
-        srcDark: 'img/logos/logo_dark.png',
+        src: 'img/logos/waas-light.svg',
+        srcDark: 'img/logos/waas-dark.svg',
+        width: 108,
+        height: 32,
       },
       items: [
         {
@@ -111,7 +114,14 @@ const config: Config = {
       ],
     },
     footer: {
-      style: 'dark',
+      // The WaaS mark inside the XoRHub one, as at the foot of the portal.
+      logo: {
+        alt: '',
+        src: 'img/logos/xorhub-waas-light.svg',
+        srcDark: 'img/logos/xorhub-waas-dark.svg',
+        width: 28,
+        height: 28,
+      },
       links: [
         {
           title: 'Documentation',
@@ -131,11 +141,13 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Apache-2.0 — community edition, free forever. Built with Docusaurus.`,
+      copyright: `<strong>WaaS by XoRHub</strong>. Apache-2.0 — community edition, free forever. Built with Docusaurus.`,
     },
+    // Measured with the font they show in; their colors are in custom.css.
+    mermaid: {options: {fontFamily: "'Atkinson Hyperlegible Next', system-ui, sans-serif"}},
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      theme: waasPrism,
+      darkTheme: waasPrism,
       additionalLanguages: ['bash', 'yaml', 'docker', 'json'],
     },
   } satisfies Preset.ThemeConfig,

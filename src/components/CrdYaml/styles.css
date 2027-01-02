@@ -15,24 +15,23 @@
 }
 
 .crdy-toolbar button {
-  font-size: 0.72rem;
+  font-size: 14px;
   font-family: var(--ifm-font-family-base);
-  padding: 0.15rem 0.55rem;
-  border-radius: 0.35rem;
-  border: 1px solid var(--ifm-color-emphasis-300);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--waas-radius-control);
+  border: 1px solid var(--waas-line-strong);
   background: var(--ifm-background-surface-color);
-  color: var(--ifm-color-emphasis-700);
+  color: var(--waas-ink);
   cursor: pointer;
 }
 
 .crdy-toolbar button:hover {
-  border-color: var(--ifm-color-primary);
-  color: var(--ifm-color-primary);
+  background: var(--waas-soft);
 }
 
 .crdy-pre {
   font-family: var(--ifm-font-family-monospace);
-  font-size: 0.8rem;
+  font-size: 14px;
   line-height: 1.6;
   padding: 1rem 1rem 1rem 0.4rem;
   margin: 0;
@@ -109,26 +108,18 @@
 
 /* "{…}" / "[…]" hint, shown only while collapsed. */
 .crdy-more {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--waas-muted);
 }
 
 .crdy-details[open] > .crdy-summary .crdy-more {
   display: none;
 }
 
-/* Palette */
+/* Palette: the one of the code blocks (src/css/custom.css). */
 :root {
-  --crdy-comment: #57746a;
-  --crdy-key: #0550ae;
-  --crdy-placeholder: #82858a;
-  --crdy-literal: #0a3069;
-  --crdy-facts: #9a6700;
-}
-
-[data-theme='dark'] {
-  --crdy-comment: #7d9b8f;
-  --crdy-key: #79c0ff;
-  --crdy-placeholder: #8b949e;
-  --crdy-literal: #a5d6ff;
-  --crdy-facts: #d29922;
+  --crdy-comment: var(--waas-muted);
+  --crdy-key: var(--waas-code-key);
+  --crdy-placeholder: var(--waas-code-word);
+  --crdy-literal: var(--waas-code-value);
+  --crdy-facts: var(--waas-code-value);
 }
