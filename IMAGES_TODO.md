@@ -19,7 +19,6 @@ This file is not published (it lives outside `docs/`).
 | `img/placeholders/fleet-view.png` | `docs/admin/daily-operations.md` | Dashboard Fleet admin (liste des workspaces, onglets Volumes / Remote workspaces) |
 | `img/placeholders/admin-users.png` | `docs/admin/daily-operations.md` | Page Users admin (dialogue d'édition avec la vue effective-policy) |
 | `img/placeholders/image-layers.png` | `docs/images/index.md` | Schéma de l'arborescence base → desktop → apps (un mermaid provisoire existe déjà) |
-| `img/social-card.png` | `docusaurus.config.ts` (og:image) | Carte sociale 1200×630 avec logo/branding WaaS |
 
 Note : les pages sous `versioned_docs/version-v0.1.0/` référencent les
 mêmes fichiers — remplacer le PNG met à jour toutes les versions d'un

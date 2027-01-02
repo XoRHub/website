@@ -1,32 +1,527 @@
 /**
- * Global styles. The palette is a neutral indigo — swap for the XorHub
- * brand colors once they exist.
+ * The WaaS look. The rules and the reasons are in DESIGN.md of the waas repo;
+ * the colors, corners and shadows below are those of its
+ * frontend/src/tokens.css. Change a value there first, then here.
  */
 
+@import './fonts.css';
+
+/* ---------- Tokens ---------- */
+
 :root {
-  --ifm-color-primary: #4f46e5;
-  --ifm-color-primary-dark: #3f37e2;
-  --ifm-color-primary-darker: #3730e0;
-  --ifm-color-primary-darkest: #241dbe;
-  --ifm-color-primary-light: #5f57e8;
-  --ifm-color-primary-lighter: #675fe9;
-  --ifm-color-primary-lightest: #8079ee;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --waas-primary: #1d6b4a;
+  --waas-on-primary: #ffffff;
+  --waas-tint: #d6f0dd;
+  --waas-on-tint: #25212e;
+  --waas-accent: #f7b500;
+  --waas-canvas: #ffffff;
+  --waas-surface: #ffffff;
+  --waas-soft: #f2f6f3;
+  --waas-ink: #12301f;
+  --waas-muted: #55645b;
+  --waas-line: #e0e7e2;
+  --waas-line-strong: #84938a;
+  --waas-focus: #12301f;
+  --waas-ok-bg: #ddf3e5;
+  --waas-ok-fg: #14572f;
+  --waas-wait-bg: #ffedbb;
+  --waas-wait-fg: #6b4a00;
+  --waas-stop-bg: #e8e5ed;
+  --waas-stop-fg: #4a4556;
+  --waas-error-bg: #fbddd8;
+  --waas-error-fg: #8e1f17;
+  --waas-radius-chip: 5px;
+  --waas-radius-control: 6px;
+  --waas-radius-card: 10px;
+  --waas-radius-menu: 12px;
+  --waas-shadow-card: 0 1px 2px rgb(9 28 18 / 0.12), 0 12px 26px -10px rgb(9 28 18 / 0.34);
+  --waas-wallpaper: url('./images/wallpaper-light.svg');
+
+  /* Code: the colors of text already in the palette, no new hue. */
+  --waas-code-bg: var(--waas-soft);
+  --waas-code-key: #1d6b4a;
+  --waas-code-value: #6b4a00;
+  --waas-code-word: #4a4556;
 }
 
 [data-theme='dark'] {
-  --ifm-color-primary: #a5b4fc;
-  --ifm-color-primary-dark: #8296fb;
-  --ifm-color-primary-darker: #7187fa;
-  --ifm-color-primary-darkest: #3d5af8;
-  --ifm-color-primary-light: #c8d2fd;
-  --ifm-color-primary-lighter: #dae1fe;
-  --ifm-color-primary-lightest: #ffffff;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --waas-primary: #8fe3b8;
+  --waas-on-primary: #25212e;
+  --waas-tint: #1f4231;
+  --waas-on-tint: #f7f5fa;
+  --waas-canvas: #1e1b26;
+  --waas-surface: #2a2633;
+  --waas-soft: #373242;
+  --waas-ink: #f7f5fa;
+  --waas-muted: #b8b2c6;
+  --waas-line: #3d3849;
+  --waas-line-strong: #857f93;
+  --waas-focus: #f7f5fa;
+  --waas-ok-bg: #1f4231;
+  --waas-ok-fg: #9be8bb;
+  --waas-wait-bg: #4a3a14;
+  --waas-wait-fg: #ffd978;
+  --waas-stop-bg: #403b4d;
+  --waas-stop-fg: #cfc9da;
+  --waas-error-bg: #55251f;
+  --waas-error-fg: #ffb4a8;
+  --waas-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 24px -10px rgb(0 0 0 / 0.7);
+  --waas-wallpaper: url('./images/wallpaper-dark.svg');
+
+  --waas-code-bg: var(--waas-surface);
+  --waas-code-key: #8fe3b8;
+  --waas-code-value: #ffd978;
+  --waas-code-word: #cfc9da;
 }
 
-/* CRD reference: keep deeply nested field paths readable */
+/* ---------- Docusaurus (Infima) variables ---------- */
+
+/* html in front: Infima sets some of these on the theme attribute too. */
+html:root,
+html[data-theme='dark'] {
+  --ifm-color-primary: var(--waas-primary);
+  --ifm-color-primary-dark: color-mix(in srgb, var(--waas-primary) 92%, black);
+  --ifm-color-primary-darker: color-mix(in srgb, var(--waas-primary) 85%, black);
+  --ifm-color-primary-darkest: color-mix(in srgb, var(--waas-primary) 70%, black);
+  --ifm-color-primary-light: color-mix(in srgb, var(--waas-primary) 92%, white);
+  --ifm-color-primary-lighter: color-mix(in srgb, var(--waas-primary) 85%, white);
+  --ifm-color-primary-lightest: color-mix(in srgb, var(--waas-primary) 70%, white);
+
+  --ifm-background-color: var(--waas-canvas);
+  --ifm-background-surface-color: var(--waas-surface);
+  --ifm-font-color-base: var(--waas-ink);
+  --ifm-font-color-secondary: var(--waas-muted);
+  --ifm-heading-color: var(--waas-ink);
+  --ifm-hover-overlay: var(--waas-soft);
+  --ifm-toc-border-color: var(--waas-line);
+  --ifm-hr-background-color: var(--waas-line);
+  --ifm-hr-height: 1px;
+  --ifm-global-radius: var(--waas-radius-control);
+  --ifm-global-shadow-md: var(--waas-shadow-card);
+
+  --ifm-font-family-base: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --ifm-font-family-monospace: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --ifm-font-size-base: 17px;
+  --ifm-line-height-base: 1.6;
+  --ifm-code-font-size: 92%;
+  --ifm-h1-font-size: 36px;
+  --ifm-h2-font-size: 26px;
+  --ifm-h3-font-size: 19px;
+  --ifm-h4-font-size: 17px;
+  --ifm-heading-line-height: 1.25;
+
+  --ifm-navbar-height: 4.5rem;
+  --ifm-navbar-background-color: var(--waas-surface);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-link-color: var(--waas-ink);
+  --ifm-navbar-link-hover-color: var(--waas-ink);
+  --ifm-navbar-search-input-background-color: var(--waas-surface);
+  --ifm-navbar-search-input-color: var(--waas-ink);
+  --ifm-navbar-search-input-placeholder-color: var(--waas-muted);
+  --ifm-dropdown-background-color: var(--waas-surface);
+  --ifm-dropdown-link-color: var(--waas-ink);
+  --ifm-dropdown-hover-background-color: var(--waas-soft);
+  --ifm-menu-color: var(--waas-muted);
+  --ifm-menu-color-active: var(--waas-ink);
+  --ifm-menu-color-background-active: var(--waas-soft);
+  --ifm-menu-color-background-hover: var(--waas-soft);
+  --ifm-breadcrumb-color-active: var(--waas-ink);
+  --ifm-breadcrumb-item-background-active: transparent;
+
+  --ifm-code-background: var(--waas-soft);
+  --ifm-pre-background: var(--waas-code-bg);
+  --docusaurus-highlighted-code-line-bg: var(--waas-tint);
+  --ifm-table-border-color: var(--waas-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-blockquote-border-color: var(--waas-line-strong);
+  --ifm-blockquote-color: var(--waas-muted);
+
+  --ifm-footer-background-color: var(--waas-surface);
+  --ifm-footer-color: var(--waas-muted);
+  --ifm-footer-title-color: var(--waas-ink);
+  --ifm-footer-link-color: var(--waas-ink);
+  --ifm-footer-link-hover-color: var(--waas-ink);
+  --docusaurus-collapse-button-bg: var(--waas-surface);
+  --docusaurus-collapse-button-bg-hover: var(--waas-soft);
+
+  --search-local-highlight-color: var(--waas-primary);
+  --search-local-modal-background: var(--waas-surface);
+  --search-local-modal-shadow: var(--waas-shadow-card);
+  --search-local-hit-background: var(--waas-soft);
+  --search-local-hit-color: var(--waas-ink);
+  --search-local-hit-shadow: none;
+  --search-local-hit-active-color: var(--waas-on-primary);
+  --search-local-muted-color: var(--waas-muted);
+  --search-local-input-active-border-color: var(--waas-focus);
+}
+
+/* ---------- Shared ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--waas-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--waas-tint);
+  color: var(--waas-on-tint);
+}
+
+/* ---------- Header ---------- */
+
+.navbar {
+  border-bottom: 1px solid var(--waas-line);
+}
+@media (min-width: 997px) {
+  .navbar {
+    padding-inline: 1.75rem;
+  }
+}
+.navbar__logo {
+  height: 2rem;
+}
+.navbar__brand {
+  margin-right: 1.5rem;
+}
+/* As in the portal: the section one is in is bold, on a green line. */
+.navbar__items:not(.navbar__items--right) > .navbar__link {
+  position: relative;
+}
+.navbar__items:not(.navbar__items--right) > .navbar__link--active {
+  font-weight: 700;
+}
+.navbar__items:not(.navbar__items--right) > .navbar__link--active::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--ifm-navbar-item-padding-horizontal) -0.35rem;
+  height: 3px;
+  background: var(--waas-primary);
+}
+.dropdown__menu {
+  border: 1px solid var(--waas-line-strong);
+  border-radius: var(--waas-radius-menu);
+}
+.dropdown__link--active {
+  background: var(--waas-soft);
+  color: var(--waas-ink);
+  font-weight: 700;
+}
+.navbar__search-input {
+  border: 1px solid var(--waas-line-strong);
+  border-radius: var(--waas-radius-control);
+  font-family: inherit;
+}
+
+/* ---------- Side menus ---------- */
+
+/* html in front: the theme's CSS module loads after this file. */
+html .menu {
+  padding-block: 1.25rem;
+}
+.menu__link {
+  border-radius: var(--waas-radius-control);
+  font-weight: 400;
+}
+.menu__link:hover {
+  color: var(--waas-ink);
+}
+.menu__link--active {
+  font-weight: 700;
+}
+/* The category that holds the page: bold, without the fill of the page. */
+.menu__link--sublist.menu__link--active:not([aria-current='page']) {
+  background: none;
+}
+.table-of-contents {
+  font-size: 15px;
+}
+.table-of-contents__link {
+  color: var(--waas-muted);
+}
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--waas-ink);
+}
+.table-of-contents__link--active {
+  color: var(--waas-ink);
+  font-weight: 700;
+}
+.breadcrumbs__link {
+  padding-inline: 0.25rem;
+  font-size: 15px;
+}
+
+/* ---------- Text ---------- */
+
+.markdown h1:first-child {
+  --ifm-h1-font-size: 36px;
+}
+.theme-doc-version-badge {
+  margin-bottom: 0.75rem;
+}
+
+/* Infima sets the sizes again here. */
+.markdown > h2 {
+  --ifm-h2-font-size: 26px;
+}
+.markdown > h3 {
+  --ifm-h3-font-size: 19px;
+}
+
+/* A thin rule above each part, as between the blocks of a form. */
+.markdown > h2 {
+  margin-top: 2.75rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--waas-line);
+}
+.markdown > header + h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* A link is underlined: never told by its color alone. */
+.markdown a:not(.hash-link, .card) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.markdown a:not(.hash-link, .card):hover {
+  text-decoration-thickness: 2px;
+}
+.markdown code {
+  border: 0;
+  border-radius: var(--waas-radius-chip);
+  padding: 0.12em 0.35em;
+}
+.markdown a code {
+  color: inherit;
+}
+.markdown pre code {
+  padding: var(--ifm-pre-padding);
+}
+.markdown img {
+  border: 1px solid var(--waas-line);
+  border-radius: var(--waas-radius-card);
+}
+table {
+  font-size: 15px;
+}
+table thead tr:nth-child(n) {
+  border-bottom-width: 1px;
+  background: var(--waas-soft);
+}
+table th,
+table td {
+  border-width: 0 0 1px;
+}
+table th {
+  text-align: left;
+}
+
+/* The box of a code block: its copy and wrap buttons sit in it. */
+.theme-code-block {
+  border: 1px solid var(--waas-line);
+  /* The theme's own rule reads this one. */
+  --ifm-global-shadow-lw: none;
+}
+.theme-code-block [class*='codeBlockTitle'] {
+  border-color: var(--waas-line);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Notices ---------- */
+
+/* Filled, without the stripe at the side. Each keeps its icon and its word.
+   Blue means "paused" in WaaS, so an information is green. */
+.alert {
+  --ifm-alert-border-width: 0;
+  --ifm-alert-border-left-width: 0;
+  --ifm-alert-border-radius: var(--waas-radius-control);
+  --ifm-alert-shadow: none;
+  --ifm-alert-padding-vertical: 1rem;
+  --ifm-alert-padding-horizontal: 1.25rem;
+  --ifm-code-background: color-mix(in srgb, var(--waas-surface) 65%, transparent);
+  --ifm-link-color: currentcolor;
+  --ifm-link-hover-color: currentcolor;
+  --ifm-heading-color: currentcolor;
+}
+.alert--secondary {
+  --ifm-alert-background-color: var(--waas-soft);
+  --ifm-alert-foreground-color: var(--waas-ink);
+}
+.alert--info {
+  --ifm-alert-background-color: var(--waas-tint);
+  --ifm-alert-foreground-color: var(--waas-on-tint);
+}
+.alert--success {
+  --ifm-alert-background-color: var(--waas-ok-bg);
+  --ifm-alert-foreground-color: var(--waas-ok-fg);
+}
+.alert--warning {
+  --ifm-alert-background-color: var(--waas-wait-bg);
+  --ifm-alert-foreground-color: var(--waas-wait-fg);
+}
+.alert--danger {
+  --ifm-alert-background-color: var(--waas-error-bg);
+  --ifm-alert-foreground-color: var(--waas-error-fg);
+}
+.alert svg {
+  fill: currentcolor;
+  stroke: none;
+}
+/* "Tip", not "TIP": the words are in i18n/en/code.json. */
+.theme-admonition [class*='admonitionHeading'] {
+  font-size: 17px;
+  text-transform: none;
+}
+
+.badge {
+  border: 0;
+  border-radius: var(--waas-radius-chip);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.badge--success {
+  background: var(--waas-ok-bg);
+  color: var(--waas-ok-fg);
+}
+.badge--primary {
+  background: var(--waas-tint);
+  color: var(--waas-on-tint);
+}
+.badge--warning {
+  background: var(--waas-wait-bg);
+  color: var(--waas-wait-fg);
+}
+.badge--danger {
+  background: var(--waas-error-bg);
+  color: var(--waas-error-fg);
+}
+.badge--secondary {
+  background: var(--waas-stop-bg);
+  color: var(--waas-stop-fg);
+}
+
+/* ---------- Front page ---------- */
+
+/* The title of the introduction stands on the wallpaper of the portal. Done
+   from here, for every version: the page itself stays plain text. */
+.docs-doc-id-intro .theme-doc-markdown > h1:first-child,
+.docs-doc-id-intro .theme-doc-markdown > header {
+  display: flex;
+  align-items: flex-end;
+  min-height: 15rem;
+  margin: 0.5rem 0 2rem;
+  padding: 1.75rem 2rem;
+  border-radius: var(--waas-radius-card);
+  background: var(--waas-canvas) var(--waas-wallpaper) center / cover;
+}
+/* Narrow, the gold ribbon comes under the foot of the title. */
+@media (max-width: 600px) {
+  .docs-doc-id-intro .theme-doc-markdown > h1:first-child,
+  .docs-doc-id-intro .theme-doc-markdown > header {
+    align-items: flex-start;
+    min-height: 13rem;
+    padding: 1.5rem;
+  }
+}
+.docs-doc-id-intro .theme-doc-markdown > header > h1 {
+  margin: 0;
+}
+
+/* ---------- Foot of the page ---------- */
+
+.pagination-nav__link {
+  border-color: var(--waas-line-strong);
+  border-radius: var(--waas-radius-card);
+}
+.pagination-nav__link:hover {
+  border-color: var(--waas-primary);
+  background: var(--waas-soft);
+}
+.pagination-nav__label {
+  color: var(--waas-ink);
+}
+
+.footer {
+  border-top: 1px solid var(--waas-line);
+  font-size: 15px;
+}
+.footer__title {
+  font-size: 15px;
+}
+.footer__link-item {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* The mark, then who makes it, on one line as in the portal. */
+.footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--waas-line);
+  text-align: left;
+}
+.footer__bottom > .margin-bottom--sm {
+  margin-bottom: 0 !important;
+}
+.footer__bottom .footer__logo {
+  display: block;
+  margin-top: 0;
+}
+.footer__copyright strong {
+  color: var(--waas-ink);
+}
+
+/* ---------- Diagrams ---------- */
+
+/* Mermaid writes its own colors in the SVG, the same rules for both themes:
+   these follow the theme instead. */
+.docusaurus-mermaid-container {
+  text-align: center;
+}
+.docusaurus-mermaid-container :is(.node, .actor) :is(rect, polygon, path, circle, ellipse),
+.docusaurus-mermaid-container rect.actor {
+  fill: var(--waas-tint) !important;
+  stroke: var(--waas-primary) !important;
+}
+.docusaurus-mermaid-container .cluster rect {
+  fill: var(--waas-soft) !important;
+  stroke: var(--waas-line-strong) !important;
+}
+.docusaurus-mermaid-container rect.note {
+  fill: var(--waas-wait-bg) !important;
+  stroke: var(--waas-wait-fg) !important;
+}
+.docusaurus-mermaid-container .noteText,
+.docusaurus-mermaid-container .noteText > tspan {
+  fill: var(--waas-wait-fg) !important;
+}
+.docusaurus-mermaid-container :is(.edgePath path, .flowchart-link, .messageLine0, .messageLine1),
+.docusaurus-mermaid-container .actor-line {
+  stroke: var(--waas-line-strong) !important;
+}
+.docusaurus-mermaid-container :is(marker path, marker circle, .arrowheadPath) {
+  fill: var(--waas-line-strong) !important;
+  stroke: var(--waas-line-strong) !important;
+}
+.docusaurus-mermaid-container :is(.nodeLabel, .cluster-label, .edgeLabel, .label) {
+  color: var(--waas-ink) !important;
+}
+.docusaurus-mermaid-container :is(text, tspan):not(.noteText, .noteText *) {
+  fill: var(--waas-ink) !important;
+}
+.docusaurus-mermaid-container :is(.edgeLabel, .edgeLabel p, .labelBkg) {
+  background: var(--waas-canvas) !important;
+}
+
+/* ---------- CRD reference ---------- */
+
+/* Keep deeply nested field paths readable. */
 .crd-field-path code {
   white-space: nowrap;
 }

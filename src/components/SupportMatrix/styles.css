@@ -6,8 +6,10 @@
 }
 
 .spm {
+  /* Seven columns have to hold beside the two side menus. */
+  --ifm-table-cell-padding: 0.6rem 0.4rem;
   display: table;
-  font-size: 0.85rem;
+  font-size: 14px;
 }
 
 .spm thead th {
@@ -17,7 +19,7 @@
 
 .spm tbody th {
   text-align: left;
-  min-width: 13rem;
+  min-width: 11rem;
 }
 
 .spm tbody td {
@@ -35,17 +37,17 @@
 }
 
 .spm-sub {
-  font-size: 0.75rem;
+  font-size: 13px;
   font-weight: normal;
-  color: var(--ifm-color-emphasis-700);
+  color: var(--waas-muted);
 }
 
 .spm-notes {
-  font-size: 0.85rem;
+  font-size: 15px;
 }
 
 .spm-notes li:target {
-  background: var(--ifm-color-warning-contrast-background);
+  background: var(--waas-wait-bg);
 }
 
 .spm-flag {

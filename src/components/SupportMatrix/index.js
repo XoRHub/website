@@ -50,7 +50,7 @@ export function ProtocolTable({data, first, children}) {
             {data.protocols.map((p) => (
               <th key={p.name} scope="col">
                 <code>{p.name}</code>
-                {p.experimental && <span className="badge badge--danger spm-flag">experimental</span>}
+                {p.experimental && <span className="badge badge--warning spm-flag">experimental</span>}
                 {p.unverified && <span className="badge badge--warning spm-flag">not verified live</span>}
               </th>
             ))}
